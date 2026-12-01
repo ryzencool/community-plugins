@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+// Validates plugins.json and, for the entries a pull request adds or changes,
+// the plugin's repository and release. Run from the registry root:
+//
+//   node scripts/validate.mjs [--base <git ref>] [--require-release]
+//
+// Needs `nsh` on PATH for the package check, and GITHUB_TOKEN for the API.
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const args = process.argv.slice(2);
+const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : null;
+const requireRelease = args.includes("--require-release");
+const ID = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
+const FIELDS = ["id", "name", "author", "description", "repo"];
+const errors = [];
+const summary = [];
+const fail = (msg) => errors.push(msg);
+
+const plugins = JSON.parse(readFileSync("plugins.json", "utf8"));
+if (!Array.isArray(plugins)) throw new Error("plugins.json must be an array");
+
+const seen = new Set();
+for (const [i, p] of plugins.entries()) {
+  const where = `plugins.json[${i}] (${p.id ?? "?"})`;
+  for (const f of FIELDS) if (typeof p[f] !== "string" || !p[f].trim()) fail(`${where}: \`${f}\` is required`);
+  for (const k of Object.keys(p)) if (!FIELDS.includes(k)) fail(`${where}: unknown field \`${k}\``);
+  if (!ID.test(p.id ?? "")) fail(`${where}: id must match ${ID}`);
+  if (/atomd|plugin/i.test(p.id ?? "") && p.author !== "atomd") fail(`${where}: id must not contain "atomd" or "plugin"`);
+  if (seen.has(p.id)) fail(`${where}: duplicate id`);
+  seen.add(p.id);
+  if (!/^[\w.-]+\/[\w.-]+$/.test(p.repo ?? "")) fail(`${where}: repo must be owner/name`);
+  if ((p.description ?? "").length > 250) fail(`${where}: description longer than 250 characters`);
+}
+
+let changed = plugins;
+if (base) {
+  let before = [];
+  try {
+    before = JSON.parse(execFileSync("git", ["show", `${base}:plugins.json`], { encoding: "utf8" }));
+  } catch {}
+  const old = new Map(before.map((p) => [p.id, JSON.stringify(p)]));
+  changed = plugins.filter((p) => old.get(p.id) !== JSON.stringify(p));
+}
+
+const headers = { "User-Agent": "atomd-community-plugins" };
+if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+const get = async (url, as = "json") => {
+  const r = await fetch(url, { headers });
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  return as === "json" ? r.json() : as === "text" ? r.text() : Buffer.from(await r.arrayBuffer());
+};
+const raw = (repo, path) => get(`https://raw.githubusercontent.com/${repo}/HEAD/${path}`);
+
+for (const p of changed) {
+  const where = p.id;
+  try {
+    const repo = await get(`https://api.github.com/repos/${p.repo}`);
+    if (repo.private) fail(`${where}: ${p.repo} must be public`);
+    if (!repo.license) fail(`${where}: ${p.repo} needs a license`);
+
+    const m = await raw(p.repo, "manifest.json");
+    const n = await raw(p.repo, "nsh.json");
+    if (m.id !== p.id) fail(`${where}: manifest.json id is ${m.id}`);
+    if (m.name !== p.name) fail(`${where}: manifest.json name is ${m.name}`);
+    if (m.author !== p.author) fail(`${where}: manifest.json author is ${m.author}`);
+    if (m.api !== undefined && m.api !== 1) fail(`${where}: manifest.json api must be 1`);
+    if (n.id !== `dev.atomd.plugin.${p.id}`) fail(`${where}: nsh.json id must be dev.atomd.plugin.${p.id}`);
+    if (n.version !== m.version) fail(`${where}: nsh.json version ${n.version} ≠ manifest.json ${m.version}`);
+    if (!existsSync(`keys/${p.id}.pub`)) fail(`${where}: add your release key's public key as keys/${p.id}.pub`);
+
+    summary.push(`### ${p.name} (\`${p.id}\`) ${m.version}`, "", "Declared capabilities:", "", "```json",
+      JSON.stringify(n.capabilities ?? {}, null, 2), "```", "");
+
+    if (!existsSync(`certs/${p.id}.cert`)) {
+      const msg = `${where}: not certified yet (a maintainer adds certs/${p.id}.cert after review)`;
+      requireRelease ? fail(msg) : summary.push(`> ${msg}`, "");
+      continue;
+    }
+    let pkg;
+    try {
+      pkg = await get(`https://github.com/${p.repo}/releases/download/${m.version}/plugin.nshpkg`, "bytes");
+      const rm = await get(`https://github.com/${p.repo}/releases/download/${m.version}/manifest.json`);
+      if (rm.id !== p.id || rm.version !== m.version) fail(`${where}: the release's manifest.json does not match`);
+    } catch (e) {
+      const msg = `${where}: no release ${m.version} with manifest.json and plugin.nshpkg (${e.message})`;
+      requireRelease ? fail(msg) : summary.push(`> ${msg}`, "");
+      continue;
+    }
+    const dir = mkdtempSync(join(tmpdir(), "atomd-"));
+    writeFileSync(join(dir, "plugin.nshpkg"), pkg);
+    try {
+      const out = execFileSync("nsh", ["verify", join(dir, "plugin.nshpkg"), "--root", "root.pub",
+        "--revocations", "revocations.json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+      if (!out.includes(`dev.atomd.plugin.${p.id} ${m.version} `)) fail(`${where}: package is not dev.atomd.plugin.${p.id} ${m.version}: ${out.trim()}`);
+      summary.push(`Package: ${out.trim()}`, "");
+    } catch (e) {
+      fail(`${where}: package does not verify: ${(e.stderr || e.message).toString().trim()}`);
+    }
+  } catch (e) {
+    fail(`${where}: ${e.message}`);
+  }
+}
+
+if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
+console.log(summary.join("\n"));
+if (errors.length) {
+  console.error(errors.map((e) => `✗ ${e}`).join("\n"));
+  process.exit(1);
+}
+console.log(`✓ ${plugins.length} plugins, ${changed.length} checked`);

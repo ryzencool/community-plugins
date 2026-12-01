@@ -1,0 +1,34 @@
+# atomd community plugins
+
+The registry atomd reads in **Settings → Plugins → Community plugins**.
+
+| File | What |
+| --- | --- |
+| `plugins.json` | The plugins: `id`, `name`, `author`, `description`, `repo` |
+| `keys/<id>.pub` | Each plugin's release key (public part) |
+| `certs/<id>.cert` | The certificate atomd's root gave that key, for `dev.atomd.plugin.<id>` only |
+| `revocations.json` | Release keys and packages atomd refuses to load (signed by the root) |
+| `root.pub` | atomd's plugin root public key |
+
+To submit a plugin, follow [Publish your plugin](https://dinox.info/guides/atomd-plugins/publish).
+
+## How a submission goes
+
+1. You open a pull request adding your entry and `keys/<id>.pub`. CI checks the entry, your
+   repository's `manifest.json` and `nsh.json`, and lists the capabilities you declare.
+2. A maintainer reviews the code and capabilities
+   ([guidelines](https://dinox.info/guides/atomd-plugins/review)).
+3. Once approved, a maintainer adds `certs/<id>.cert` to the pull request
+   (`scripts/certify.sh <id>`) and labels it `ready-to-merge`.
+4. You put the certificate in your repository's secrets and push a tag. Your release workflow signs
+   and publishes `manifest.json` and `plugin.nshpkg`.
+5. CI verifies the signed package against `root.pub`, and the pull request is merged.
+
+Later versions need no pull request: push a tag. A version that declares new capabilities asks
+users to approve them again.
+
+## Maintainers
+
+- `scripts/certify.sh <id>`: certify a reviewed key (365 days). Renew the same way.
+- `scripts/revoke.sh --key <key id>` / `--package <sha256>`: stop a key or a package from loading.
+- The root secret never goes into this repository or CI.

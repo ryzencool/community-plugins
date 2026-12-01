@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "id": "word-count",
+    "name": "Word Count",
+    "author": "ryzencool",
+    "description": "Shows the words, characters and reading time of the open note.",
+    "repo": "ryzencool/atomd-word-count"
+  }
+]

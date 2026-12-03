@@ -5,5 +5,19 @@
     "author": "ryzencool",
     "description": "Shows the words, characters and reading time of the open note.",
     "repo": "ryzencool/atomd-word-count"
+  },
+  {
+    "id": "lucide-icons",
+    "name": "Lucide Icons",
+    "author": "Atomd contributors",
+    "description": "The original Atomd Lucide-based icons.",
+    "repo": "ryzencool/atomd-lucide-icons"
+  },
+  {
+    "id": "solar-icons",
+    "name": "Solar Linear Icons",
+    "author": "Atomd contributors",
+    "description": "The Solar Linear icon style for Atomd.",
+    "repo": "ryzencool/atomd-solar-icons"
   }
 ]

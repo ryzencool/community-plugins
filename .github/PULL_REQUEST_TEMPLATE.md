@@ -1,4 +1,4 @@
-<!-- One plugin per pull request. Read https://dinox.info/guides/atomd-plugins/publish first. -->
+<!-- One plugin per pull request. Read https://app.dinoai.fun/docs/atomd/dev/publish/release/ first. -->
 
 ## Plugin
 
@@ -13,4 +13,4 @@
 - [ ] The repository is public, has a license and a README saying what the plugin does.
 - [ ] Every capability is needed, and the README says why for each `process`, `fs` and `network` entry.
 - [ ] The code is not obfuscated, and it sends no data anywhere the README does not mention.
-- [ ] I read the [review guidelines](https://dinox.info/guides/atomd-plugins/review).
+- [ ] I read the [review guidelines](https://app.dinoai.fun/docs/atomd/dev/publish/review/).

@@ -9,12 +9,16 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 const args = process.argv.slice(2);
 const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : null;
 const requireRelease = args.includes("--require-release");
 const ID = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 const FIELDS = ["id", "name", "author", "description", "repo"];
+const OPTIONAL = ["platforms"];
+// The names atomd accepts in a manifest's `platforms` (atomd-plugin-host platform.rs).
+const PLATFORMS = ["macos", "windows", "linux", "ios", "android", "desktop", "mobile"];
 const errors = [];
 const summary = [];
 const fail = (msg) => errors.push(msg);
@@ -26,7 +30,11 @@ const seen = new Set();
 for (const [i, p] of plugins.entries()) {
   const where = `plugins.json[${i}] (${p.id ?? "?"})`;
   for (const f of FIELDS) if (typeof p[f] !== "string" || !p[f].trim()) fail(`${where}: \`${f}\` is required`);
-  for (const k of Object.keys(p)) if (!FIELDS.includes(k)) fail(`${where}: unknown field \`${k}\``);
+  for (const k of Object.keys(p)) if (!FIELDS.includes(k) && !OPTIONAL.includes(k)) fail(`${where}: unknown field \`${k}\``);
+  if (p.platforms !== undefined) {
+    if (!Array.isArray(p.platforms) || !p.platforms.length) fail(`${where}: \`platforms\` must be a non-empty array (leave it out to run everywhere)`);
+    else for (const n of p.platforms) if (!PLATFORMS.includes(n)) fail(`${where}: \`platforms\` names \`${n}\` (${PLATFORMS.join(", ")})`);
+  }
   if (!ID.test(p.id ?? "")) fail(`${where}: id must match ${ID}`);
   if (/atomd|plugin/i.test(p.id ?? "") && p.author !== "atomd") fail(`${where}: id must not contain "atomd" or "plugin"`);
   if (seen.has(p.id)) fail(`${where}: duplicate id`);
@@ -54,6 +62,21 @@ const get = async (url, as = "json") => {
 };
 const raw = (repo, path) => get(`https://raw.githubusercontent.com/${repo}/HEAD/${path}`);
 
+// A manifest name may be localized (API 1.31): a plain string, inline
+// translations, or a `%key%` from i18n/en.json. The registry lists it in
+// English, the language atomd falls back to.
+async function englishName(repo, name) {
+  if (name && typeof name === "object") return name.en ?? Object.values(name)[0];
+  const key = typeof name === "string" && /^%([^%]+)%$/.exec(name)?.[1];
+  if (!key) return name;
+  try {
+    const en = await raw(repo, "i18n/en.json");
+    return typeof en[key] === "string" ? en[key] : name;
+  } catch {
+    return name;
+  }
+}
+
 for (const p of changed) {
   const where = p.id;
   try {
@@ -64,7 +87,11 @@ for (const p of changed) {
     const m = await raw(p.repo, "manifest.json");
     const n = await raw(p.repo, "nsh.json");
     if (m.id !== p.id) fail(`${where}: manifest.json id is ${m.id}`);
-    if (m.name !== p.name) fail(`${where}: manifest.json name is ${m.name}`);
+    const name = await englishName(p.repo, m.name);
+    if (name !== p.name) fail(`${where}: manifest.json name is ${JSON.stringify(name)}`);
+    if (p.platforms !== undefined && !isDeepStrictEqual(p.platforms, m.platforms)) {
+      fail(`${where}: \`platforms\` must equal manifest.json's (${JSON.stringify(m.platforms ?? null)})`);
+    }
     if (m.author !== p.author) fail(`${where}: manifest.json author is ${m.author}`);
     if (m.api !== undefined && m.api !== 1) fail(`${where}: manifest.json api must be 1`);
     if (n.id !== `dev.atomd.plugin.${p.id}`) fail(`${where}: nsh.json id must be dev.atomd.plugin.${p.id}`);

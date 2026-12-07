@@ -10,14 +10,14 @@ The registry atomd reads in **Settings → Plugins → Community plugins**.
 | `revocations.json` | Release keys and packages atomd refuses to load (signed by the root) |
 | `root.pub` | atomd's plugin root public key |
 
-To submit a plugin, follow [Publish your plugin](https://dinox.info/guides/atomd-plugins/publish).
+To submit a plugin, follow [Publish your plugin](https://app.dinoai.fun/docs/atomd/dev/publish/release/).
 
 ## How a submission goes
 
 1. You open a pull request adding your entry and `keys/<id>.pub`. CI checks the entry, your
    repository's `manifest.json` and `nsh.json`, and lists the capabilities you declare.
 2. A maintainer reviews the code and capabilities
-   ([guidelines](https://dinox.info/guides/atomd-plugins/review)).
+   ([guidelines](https://app.dinoai.fun/docs/atomd/dev/publish/review/)).
 3. Once approved, a maintainer adds `certs/<id>.cert` to the pull request
    (`scripts/certify.sh <id>`) and labels it `ready-to-merge`.
 4. You put the certificate in your repository's secrets and push a tag. Your release workflow signs

@@ -19,5 +19,12 @@
     "author": "Atomd contributors",
     "description": "The Solar Linear icon style for Atomd.",
     "repo": "ryzencool/atomd-solar-icons"
+  },
+  {
+    "id": "dinox-import",
+    "name": "Dinox Import",
+    "author": "ryzencool",
+    "description": "Imports your Dinox notes, with their tags, card boxes, images and recordings, and keeps them up to date.",
+    "repo": "ryzencool/atomd-dinox-import"
   }
 ]

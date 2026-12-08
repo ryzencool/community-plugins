@@ -27,6 +27,14 @@ To submit a plugin, follow [Publish your plugin](https://app.dinoai.fun/docs/ato
 Later versions need no pull request: push a tag. A version that declares new capabilities asks
 users to approve them again.
 
+## Mirror in mainland China
+
+`scripts/mirror.mjs` (the Mirror workflow, on every push to `main` and every 30 minutes) copies
+`plugins.json`, `revocations.json` and each plugin's latest release to
+`https://qns3.chatgo.pro/atomd/plugins`, which atomd reads first. Nothing to do as a plugin author:
+push a tag as usual and the mirror picks the release up. The workflow needs the `MIRROR_S3_*`
+secrets (Qiniu Kodo over S3).
+
 ## Maintainers
 
 - `scripts/certify.sh <id>`: certify a reviewed key (365 days). Renew the same way.

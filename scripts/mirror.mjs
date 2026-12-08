@@ -1,0 +1,134 @@
+#!/usr/bin/env node
+// Copies the registry and every plugin's latest release to the mirror atomd
+// reads first (Qiniu Kodo, over S3), laid out like a folder registry:
+//
+//   plugins.json
+//   revocations.json
+//   repos/<owner>/<name>/manifest.json                     the latest version
+//   repos/<owner>/<name>/releases/<version>/manifest.json
+//   repos/<owner>/<name>/releases/<version>/plugin.nshpkg
+//
+// The mirror is only a transport: atomd verifies every package against its
+// root and applies the signed revocations, wherever they came from.
+//
+//   node scripts/mirror.mjs        (DRY_RUN=1 to stop before uploading)
+//
+// Env: MIRROR_S3_ENDPOINT, MIRROR_S3_BUCKET, MIRROR_S3_ACCESS_KEY_ID,
+// MIRROR_S3_SECRET_ACCESS_KEY, MIRROR_S3_REGION (cn-east-1), MIRROR_PREFIX
+// (atomd/plugins), MIRROR_PUBLIC_URL (https://qns3.chatgo.pro/atomd/plugins).
+// Needs the `aws` CLI. A release is uploaded before the manifest naming it,
+// so the mirror never points at a release it doesn't have.
+import { execFileSync } from "node:child_process";
+import { createHmac } from "node:crypto";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const env = (k, d) => process.env[k] || d;
+const dry = env("DRY_RUN") === "1";
+const prefix = env("MIRROR_PREFIX", "atomd/plugins");
+const pub = env("MIRROR_PUBLIC_URL", "https://qns3.chatgo.pro/atomd/plugins").replace(/\/$/, "");
+const s3 = {
+  endpoint: env("MIRROR_S3_ENDPOINT"),
+  bucket: env("MIRROR_S3_BUCKET"),
+  key: env("MIRROR_S3_ACCESS_KEY_ID"),
+  secret: env("MIRROR_S3_SECRET_ACCESS_KEY"),
+  region: env("MIRROR_S3_REGION", "cn-east-1"),
+};
+if (!dry && !s3.bucket && process.env.GITHUB_ACTIONS) {
+  // A fork, or the secrets not set yet: nothing to mirror to.
+  console.log("::notice::MIRROR_S3_* secrets are not set: skipping the mirror");
+  process.exit(0);
+}
+if (!dry) for (const [k, v] of Object.entries(s3)) if (!v) throw new Error(`MIRROR_S3_${k.toUpperCase()} is not set`);
+
+// Same rules as atomd (distribution.rs): these go into URLs and keys.
+const REPO = /^[\w.-]+\/[\w.-]+$/;
+const VERSION = /^[0-9][0-9A-Za-z.+-]{0,63}$/;
+const FILES = [["manifest.json", "application/json"], ["plugin.nshpkg", "application/octet-stream"]];
+const IMMUTABLE = "public, max-age=31536000, immutable";
+const FRESH = "no-cache, max-age=0";
+
+const headers = { "User-Agent": "atomd-community-plugins" };
+if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+/** The bytes at `url`, or null when it isn't there (404). */
+async function get(url, auth = false) {
+  const r = await fetch(url, { headers: auth ? headers : { "User-Agent": headers["User-Agent"] } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  return Buffer.from(await r.arrayBuffer());
+}
+/** What the mirror serves at `path` now (bypassing the CDN's cache). */
+const mirrored = (path) => get(`${pub}/${path}?t=${Date.now()}`).catch(() => null);
+
+const work = mkdtempSync(join(tmpdir(), "mirror-"));
+const refresh = [];
+let uploads = 0;
+function put(path, bytes, type, cache) {
+  uploads++;
+  console.log(`${dry ? "would upload" : "upload"} ${path} (${bytes.length} bytes)`);
+  if (dry) return;
+  const file = join(work, String(uploads));
+  writeFileSync(file, bytes);
+  execFileSync("aws", ["--endpoint-url", s3.endpoint, "s3", "cp", file, `s3://${s3.bucket}/${prefix}/${path}`,
+    "--no-progress", "--content-type", type, "--cache-control", cache], {
+    stdio: ["ignore", "ignore", "inherit"],
+    env: { ...process.env, AWS_ACCESS_KEY_ID: s3.key, AWS_SECRET_ACCESS_KEY: s3.secret, AWS_DEFAULT_REGION: s3.region },
+  });
+  if (cache === FRESH) refresh.push(`${pub}/${path}`);
+}
+/** Uploads a file that changes in place, when it differs from the mirror's. */
+async function putFresh(path, bytes) {
+  const now = await mirrored(path);
+  if (!now || !now.equals(bytes)) put(path, bytes, "application/json", FRESH);
+}
+
+const failed = [];
+const plugins = JSON.parse(readFileSync("plugins.json", "utf8"));
+for (const { id, repo } of plugins) {
+  try {
+    if (!REPO.test(repo)) throw new Error(`repo \`${repo}\` is not owner/name`);
+    const latest = await get(`https://raw.githubusercontent.com/${repo}/HEAD/manifest.json`);
+    if (!latest) throw new Error("no manifest.json on its default branch");
+    const { version } = JSON.parse(latest);
+    if (!VERSION.test(version ?? "") || version.includes("..")) throw new Error(`\`${version}\` is not a version`);
+    const dir = `repos/${repo}/releases/${version}`;
+    let missing = false;
+    for (const [file, type] of FILES) {
+      // Releases never change: one already mirrored stays.
+      const head = await fetch(`${pub}/${dir}/${file}`, { method: "HEAD" }).catch(() => null);
+      if (head?.ok) continue;
+      const bytes = await get(`https://github.com/${repo}/releases/download/${version}/${file}`, true);
+      if (!bytes) {
+        missing = true;
+        break;
+      }
+      put(`${dir}/${file}`, bytes, type, IMMUTABLE);
+    }
+    // Not released yet: the mirror keeps naming the previous version.
+    if (missing) console.log(`${id}: release ${version} isn't published yet`);
+    else await putFresh(`repos/${repo}/manifest.json`, latest);
+  } catch (e) {
+    failed.push(`${id}: ${e.message}`);
+  }
+}
+// The list last: an entry appears once its release is there.
+await putFresh("revocations.json", readFileSync("revocations.json"));
+await putFresh("plugins.json", readFileSync("plugins.json"));
+
+// Qiniu's CDN keeps what it served past `no-cache`: refresh what changed.
+if (!dry && refresh.length) {
+  const path = "/v2/tune/refresh";
+  const sign = createHmac("sha1", s3.secret).update(`${path}\n`).digest("base64").replace(/\+/g, "-").replace(/\//g, "_"); // padded, as Qiniu wants
+  const r = await fetch(`https://fusion.qiniuapi.com${path}`, {
+    method: "POST",
+    headers: { Authorization: `QBox ${s3.key}:${sign}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ urls: refresh }),
+  });
+  console.log(`CDN refresh: ${r.status} ${await r.text()}`);
+}
+console.log(`${uploads} file(s) ${dry ? "to upload" : "uploaded"}`);
+if (failed.length) {
+  console.error(failed.join("\n"));
+  process.exit(1);
+}

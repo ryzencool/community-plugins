@@ -1,0 +1,34 @@
+name: Mirror
+
+# Copies the registry and each plugin's latest release to the mirror in
+# mainland China (scripts/mirror.mjs). Plugins release from their own repos,
+# so it also runs on a schedule to pick up new tags.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.repository == 'ryzencool/community-plugins'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Mirror
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MIRROR_S3_ENDPOINT: ${{ secrets.MIRROR_S3_ENDPOINT }}
+          MIRROR_S3_BUCKET: ${{ secrets.MIRROR_S3_BUCKET }}
+          MIRROR_S3_ACCESS_KEY_ID: ${{ secrets.MIRROR_S3_ACCESS_KEY_ID }}
+          MIRROR_S3_SECRET_ACCESS_KEY: ${{ secrets.MIRROR_S3_SECRET_ACCESS_KEY }}
+          MIRROR_S3_REGION: ${{ secrets.MIRROR_S3_REGION }}
+        run: node scripts/mirror.mjs

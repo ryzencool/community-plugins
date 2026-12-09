@@ -29,7 +29,7 @@
   },
   {
     "id": "meeting",
-    "name": "Meeting Assistant",
+    "name": "Meeting assistant",
     "author": "atomd",
     "description": "Records your meetings and writes them down as they go, with a card above the meeting: part by part, what it was about and what you could say next.",
     "repo": "ryzencool/atomd-meeting"

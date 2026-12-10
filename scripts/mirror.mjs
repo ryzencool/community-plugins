@@ -5,6 +5,7 @@
 //   plugins.json
 //   revocations.json
 //   repos/<owner>/<name>/manifest.json                     the latest version
+//   repos/<owner>/<name>/<icon>                            its logo, as plugins.json names it
 //   repos/<owner>/<name>/releases/<version>/manifest.json
 //   repos/<owner>/<name>/releases/<version>/plugin.nshpkg
 //
@@ -78,14 +79,16 @@ function put(path, bytes, type, cache) {
   if (cache === FRESH) refresh.push(`${pub}/${path}`);
 }
 /** Uploads a file that changes in place, when it differs from the mirror's. */
-async function putFresh(path, bytes) {
+async function putFresh(path, bytes, type = "application/json") {
   const now = await mirrored(path);
-  if (!now || !now.equals(bytes)) put(path, bytes, "application/json", FRESH);
+  if (!now || !now.equals(bytes)) put(path, bytes, type, FRESH);
 }
+
+const ICON_TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml" };
 
 const failed = [];
 const plugins = JSON.parse(readFileSync("plugins.json", "utf8"));
-for (const { id, repo } of plugins) {
+for (const { id, repo, icon } of plugins) {
   try {
     if (!REPO.test(repo)) throw new Error(`repo \`${repo}\` is not owner/name`);
     const latest = await get(`https://raw.githubusercontent.com/${repo}/HEAD/manifest.json`);
@@ -108,6 +111,12 @@ for (const { id, repo } of plugins) {
     // Not released yet: the mirror keeps naming the previous version.
     if (missing) console.log(`${id}: release ${version} isn't published yet`);
     else await putFresh(`repos/${repo}/manifest.json`, latest);
+    // Its logo, shown before it is installed (validated with the entry).
+    const type = icon && ICON_TYPES[icon.split(".").pop().toLowerCase()];
+    if (type && !icon.split("/").some((c) => c === ".." || !c)) {
+      const bytes = await get(`https://raw.githubusercontent.com/${repo}/HEAD/${icon}`);
+      if (bytes) await putFresh(`repos/${repo}/${icon}`, bytes, type);
+    }
   } catch (e) {
     failed.push(`${id}: ${e.message}`);
   }

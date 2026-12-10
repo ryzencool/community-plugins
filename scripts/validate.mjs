@@ -16,7 +16,10 @@ const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : null;
 const requireRelease = args.includes("--require-release");
 const ID = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 const FIELDS = ["id", "name", "author", "description", "repo"];
-const OPTIONAL = ["platforms"];
+const OPTIONAL = ["platforms", "icon"];
+// A logo atomd shows (atomd-plugin-host discover.rs `read_icon`).
+const ICON_MAX = 256 * 1024;
+const ICON_TYPES = { png: [0x89, 0x50, 0x4e, 0x47], jpg: [0xff, 0xd8, 0xff], jpeg: [0xff, 0xd8, 0xff], webp: [0x52, 0x49, 0x46, 0x46], svg: null };
 // The names atomd accepts in a manifest's `platforms` (atomd-plugin-host platform.rs).
 const PLATFORMS = ["macos", "windows", "linux", "ios", "android", "desktop", "mobile"];
 const errors = [];
@@ -93,6 +96,24 @@ for (const p of changed) {
       fail(`${where}: \`platforms\` must equal manifest.json's (${JSON.stringify(m.platforms ?? null)})`);
     }
     if (m.author !== p.author) fail(`${where}: manifest.json author is ${m.author}`);
+    if ((p.icon ?? null) !== (m.icon ?? null)) fail(`${where}: \`icon\` must equal manifest.json's (${JSON.stringify(m.icon ?? null)})`);
+    if (p.icon !== undefined) {
+      const path = String(p.icon);
+      const ext = path.split(".").pop().toLowerCase();
+      if (path.startsWith("/") || path.split("/").some((c) => c === ".." || !c)) fail(`${where}: \`icon\` must be a path in the repo`);
+      else if (!(ext in ICON_TYPES)) fail(`${where}: \`icon\` must be a PNG, JPEG, WebP or SVG`);
+      else {
+        const r = await fetch(`https://raw.githubusercontent.com/${p.repo}/HEAD/${path}`);
+        const bytes = r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+        const magic = ICON_TYPES[ext];
+        if (!bytes) fail(`${where}: no ${path} on the default branch`);
+        else if (bytes.length > ICON_MAX) fail(`${where}: ${path} is over 256 KB`);
+        else if (magic && !magic.every((b, i) => bytes[i] === b)) fail(`${where}: ${path} is not a .${ext} image`);
+        else if (!magic && /<script|<foreignobject|javascript:|<image|<use|@import|url\(/i.test(bytes.toString("utf8"))) {
+          fail(`${where}: ${path} must load and run nothing (no scripts, <image>, <use>, url())`);
+        }
+      }
+    }
     if (m.api !== undefined && m.api !== 1) fail(`${where}: manifest.json api must be 1`);
     if (n.id !== `dev.atomd.plugin.${p.id}`) fail(`${where}: nsh.json id must be dev.atomd.plugin.${p.id}`);
     if (n.version !== m.version) fail(`${where}: nsh.json version ${n.version} ≠ manifest.json ${m.version}`);

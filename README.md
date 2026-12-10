@@ -4,7 +4,7 @@ The registry atomd reads in **Settings → Plugins → Community plugins**.
 
 | File | What |
 | --- | --- |
-| `plugins.json` | The plugins: `id`, `name`, `author`, `description`, `repo` |
+| `plugins.json` | The plugins: `id`, `name`, `author`, `description`, `repo`; optionally `platforms` and `icon` (the logo's path in the repo, as `manifest.json`'s `icon`: a square PNG, JPEG, WebP or SVG of 256 KB at most) |
 | `keys/<id>.pub` | Each plugin's release key (public part) |
 | `certs/<id>.cert` | The certificate atomd's root gave that key, for `dev.atomd.plugin.<id>` only |
 | `revocations.json` | Release keys and packages atomd refuses to load (signed by the root) |

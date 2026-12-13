@@ -1,0 +1,32 @@
+name: Stats
+
+# Counts the plugins' downloads (GitHub Releases and the mirror's CDN
+# logs) into stats.json on the mirror, for atomd's marketplace
+# (scripts/stats.mjs). Daily, once Qiniu has the day's logs (04:00 in China).
+on:
+  schedule:
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: stats
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    if: github.repository == 'ryzencool/community-plugins'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stats
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MIRROR_S3_ENDPOINT: ${{ secrets.MIRROR_S3_ENDPOINT }}
+          MIRROR_S3_BUCKET: ${{ secrets.MIRROR_S3_BUCKET }}
+          MIRROR_S3_ACCESS_KEY_ID: ${{ secrets.MIRROR_S3_ACCESS_KEY_ID }}
+          MIRROR_S3_SECRET_ACCESS_KEY: ${{ secrets.MIRROR_S3_SECRET_ACCESS_KEY }}
+          MIRROR_S3_REGION: ${{ secrets.MIRROR_S3_REGION }}
+        run: node scripts/stats.mjs

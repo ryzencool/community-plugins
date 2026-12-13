@@ -6,6 +6,8 @@
 //   revocations.json
 //   repos/<owner>/<name>/manifest.json                     the latest version
 //   repos/<owner>/<name>/<icon>                            its logo, as plugins.json names it
+//   repos/<owner>/<name>/README.md, CHANGELOG.md           its marketplace page
+//   repos/<owner>/<name>/<image>                           the images its README shows, by relative path
 //   repos/<owner>/<name>/releases/<version>/manifest.json
 //   repos/<owner>/<name>/releases/<version>/plugin.nshpkg
 //
@@ -85,6 +87,35 @@ async function putFresh(path, bytes, type = "application/json") {
 }
 
 const ICON_TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml" };
+const IMAGE_TYPES = { ...ICON_TYPES, gif: "image/gif" };
+/** The most README images mirrored per plugin, and their largest size. */
+const IMAGES_MAX = 24;
+const IMAGE_BYTES_MAX = 5 * 1024 * 1024;
+
+/** `dest` as a path in the repo (as atomd's docs.rs reads it), or null. */
+function repoPath(dest) {
+  dest = dest.trim();
+  if (!dest || dest.startsWith("#") || dest.startsWith("//") || dest.includes("://")) return null;
+  const colon = dest.indexOf(":");
+  if (colon >= 0 && !dest.slice(0, colon).includes("/")) return null;
+  const parts = [];
+  for (const seg of dest.split(/[#?]/)[0].replace(/^\/+/, "").split("/")) {
+    if (seg === "" || seg === ".") continue;
+    if (seg === "..") {
+      if (!parts.length) return null;
+      parts.pop();
+    } else parts.push(seg);
+  }
+  return parts.length ? parts.join("/") : null;
+}
+
+/** The relative images a README shows: Markdown's `![](…)` and `<img src>`. */
+function readmeImages(md) {
+  const found = new Set();
+  for (const m of md.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g)) found.add(m[1]);
+  for (const m of md.matchAll(/<img\b[^>]*?\bsrc\s*=\s*["']?([^"'\s>]+)/gi)) found.add(m[1]);
+  return [...found].map(repoPath).filter((p) => p && IMAGE_TYPES[p.split(".").pop().toLowerCase()]);
+}
 
 const failed = [];
 const plugins = JSON.parse(readFileSync("plugins.json", "utf8"));
@@ -116,6 +147,19 @@ for (const { id, repo, icon } of plugins) {
     if (type && !icon.split("/").some((c) => c === ".." || !c)) {
       const bytes = await get(`https://raw.githubusercontent.com/${repo}/HEAD/${icon}`);
       if (bytes) await putFresh(`repos/${repo}/${icon}`, bytes, type);
+    }
+    // Its marketplace page: README and changelog, and the README's images.
+    for (const doc of ["README.md", "CHANGELOG.md"]) {
+      const bytes = await get(`https://raw.githubusercontent.com/${repo}/HEAD/${doc}`);
+      if (!bytes) continue;
+      await putFresh(`repos/${repo}/${doc}`, bytes, "text/markdown; charset=utf-8");
+      if (doc !== "README.md") continue;
+      for (const path of readmeImages(bytes.toString("utf8")).slice(0, IMAGES_MAX)) {
+        const image = await get(`https://raw.githubusercontent.com/${repo}/HEAD/${path}`);
+        if (image && image.length <= IMAGE_BYTES_MAX) {
+          await putFresh(`repos/${repo}/${path}`, image, IMAGE_TYPES[path.split(".").pop().toLowerCase()]);
+        }
+      }
     }
   } catch (e) {
     failed.push(`${id}: ${e.message}`);

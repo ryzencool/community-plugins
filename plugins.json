@@ -33,5 +33,69 @@
     "author": "atomd",
     "description": "Records your meetings and writes them down as they go, with a card above the meeting: part by part, what it was about and what you could say next.",
     "repo": "ryzencool/atomd-meeting"
+  },
+  {
+    "id": "theme-macos",
+    "name": "macOS theme",
+    "author": "atomd",
+    "description": "Native macOS look: system blue, plain sidebar and the page set flush in the window.",
+    "repo": "ryzencool/atomd-theme-macos",
+    "icon": "icon.svg"
+  },
+  {
+    "id": "theme-arc",
+    "name": "Arc theme",
+    "author": "atomd",
+    "description": "Arc-style: a tinted violet window with the page and panes as rounded cards floating on it.",
+    "repo": "ryzencool/atomd-theme-arc",
+    "icon": "icon.svg"
+  },
+  {
+    "id": "theme-glass",
+    "name": "Glass theme",
+    "author": "atomd",
+    "description": "Translucent glass: the window shows through the sidebar, with soft cards and system blue.",
+    "repo": "ryzencool/atomd-theme-glass",
+    "icon": "icon.svg"
+  },
+  {
+    "id": "theme-linear",
+    "name": "Linear theme",
+    "author": "atomd",
+    "description": "Linear-style: cool greys, indigo accent and tight 8px cards.",
+    "repo": "ryzencool/atomd-theme-linear",
+    "icon": "icon.svg"
+  },
+  {
+    "id": "theme-notion",
+    "name": "Notion theme",
+    "author": "atomd",
+    "description": "Notion-style: warm off-white ground, brown-grey ink and a quiet blue accent.",
+    "repo": "ryzencool/atomd-theme-notion",
+    "icon": "icon.svg"
+  },
+  {
+    "id": "theme-brutalist",
+    "name": "Brutalist theme",
+    "author": "atomd",
+    "description": "Brutalist: hard black edges, square corners, orange on yellow.",
+    "repo": "ryzencool/atomd-theme-brutalist",
+    "icon": "icon.svg"
+  },
+  {
+    "id": "theme-rex",
+    "name": "Rex theme",
+    "author": "atomd",
+    "description": "Rex: the terminal's own look, a light grey window with rounded page cards.",
+    "repo": "ryzencool/atomd-theme-rex",
+    "icon": "icon.svg"
+  },
+  {
+    "id": "theme-quiet",
+    "name": "Quiet theme",
+    "author": "atomd",
+    "description": "Quiet: no frames at all, the page fills the window edge to edge.",
+    "repo": "ryzencool/atomd-theme-quiet",
+    "icon": "icon.svg"
   }
 ]

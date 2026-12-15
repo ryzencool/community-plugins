@@ -15,8 +15,11 @@ const args = process.argv.slice(2);
 const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : null;
 const requireRelease = args.includes("--require-release");
 const ID = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
-const FIELDS = ["id", "name", "author", "description", "repo"];
-const OPTIONAL = ["platforms", "icon"];
+// An entry names its repo, or, for a plugin hosted here (its source in
+// hosted/<id>/, built, signed and released by this repo: scripts/hosted/),
+// `hosted: {version, owner}`, which only that workflow writes.
+const FIELDS = ["id", "name", "author", "description"];
+const OPTIONAL = ["platforms", "icon", "repo", "hosted"];
 // A logo atomd shows (atomd-plugin-host discover.rs `read_icon`).
 const ICON_MAX = 256 * 1024;
 const ICON_TYPES = { png: [0x89, 0x50, 0x4e, 0x47], jpg: [0xff, 0xd8, 0xff], jpeg: [0xff, 0xd8, 0xff], webp: [0x52, 0x49, 0x46, 0x46], svg: null };
@@ -42,7 +45,12 @@ for (const [i, p] of plugins.entries()) {
   if (/atomd|plugin/i.test(p.id ?? "") && p.author !== "atomd") fail(`${where}: id must not contain "atomd" or "plugin"`);
   if (seen.has(p.id)) fail(`${where}: duplicate id`);
   seen.add(p.id);
-  if (!/^[\w.-]+\/[\w.-]+$/.test(p.repo ?? "")) fail(`${where}: repo must be owner/name`);
+  if (p.hosted !== undefined) {
+    if (p.repo !== undefined) fail(`${where}: a hosted plugin names no repo`);
+    if (!/^[0-9][0-9A-Za-z.+-]{0,63}$/.test(p.hosted?.version ?? "")) fail(`${where}: hosted.version must be a version`);
+    if (typeof p.hosted?.owner !== "string" || !p.hosted.owner) fail(`${where}: hosted.owner is required`);
+    if (!existsSync(`hosted/${p.id}/manifest.json`)) fail(`${where}: no hosted/${p.id}/manifest.json`);
+  } else if (!/^[\w.-]+\/[\w.-]+$/.test(p.repo ?? "")) fail(`${where}: repo must be owner/name`);
   if ((p.description ?? "").length > 250) fail(`${where}: description longer than 250 characters`);
 }
 
@@ -80,7 +88,8 @@ async function englishName(repo, name) {
   }
 }
 
-for (const p of changed) {
+// Hosted plugins are checked by the Hosted check and review workflows.
+for (const p of changed.filter((p) => p.hosted === undefined)) {
   const where = p.id;
   try {
     const repo = await get(`https://api.github.com/repos/${p.repo}`);

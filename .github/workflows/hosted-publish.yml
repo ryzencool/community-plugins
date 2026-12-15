@@ -1,0 +1,67 @@
+name: Hosted publish
+
+# A hosted plugin's version merged into main: built again from the merged
+# source with the official atomd-build, signed with the registry's release
+# key (and the certificate atomd's root gave it for that plugin), verified
+# as atomd verifies it, released as `<id>@<version>`, then listed in
+# plugins.json and mirrored (scripts/hosted/sign.sh, release.sh).
+on:
+  push:
+    branches: [main]
+    paths: ["hosted/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: hosted-publish
+  cancel-in-progress: false
+
+env:
+  NSH_VERSION: v0.9.0
+
+jobs:
+  publish:
+    if: github.repository == 'ryzencool/community-plugins'
+    runs-on: macos-14
+    # Its secret is only given to runs of main (Settings → Environments).
+    environment: hosted-release
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: What to release
+        id: pending
+        run: |
+          ids=$(node scripts/hosted/pending.mjs | tr '\n' ' ')
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          echo "to release: ${ids:-nothing}"
+      - name: Install the tools
+        if: steps.pending.outputs.ids != ''
+        run: |
+          node scripts/hosted/install-tools.mjs atomd-build
+          curl -fsSL https://nsh.dev/install.sh | sh
+          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+          test "$("$HOME/.nsh/bin/nsh" --version | cut -d ' ' -f 2)" = "${NSH_VERSION#v}"
+      - name: Sign and release
+        if: steps.pending.outputs.ids != ''
+        env:
+          HOSTED_RELEASE_KEY: ${{ secrets.HOSTED_RELEASE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in ${{ steps.pending.outputs.ids }}; do
+            # The account whose merged pull request brought it (its owner from now on).
+            owner=$(gh api "repos/${{ github.repository }}/commits/$(git log -1 --format=%H -- "hosted/$id")/pulls" --jq '.[0].user.login' 2>/dev/null || true)
+            scripts/hosted/sign.sh "$id" "$RUNNER_TEMP/out/$id"
+            scripts/hosted/release.sh "$id" "$RUNNER_TEMP/out/$id" --owner "${owner:-unknown}"
+          done
+          git config user.name "atomd-registry[bot]"
+          git config user.email "atomd-registry@users.noreply.github.com"
+          git add plugins.json
+          git commit -m "Publish ${{ steps.pending.outputs.ids }}" && git push
+          # A push by this token starts no workflow: mirror now.
+          gh workflow run mirror.yml --ref main

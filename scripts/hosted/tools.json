@@ -1,0 +1,47 @@
+{
+  "_comment": "Pinned tools the hosted-plugin workflows run (scripts/hosted/install-tools.sh). atomd-build: copy version, urls and platforms from atomd's crates/atomd-plugin-host/src/plugins/build_tool.json when atomd releases a new build tool. atomd: the atomd release whose CLI runs `atomd plugin check` (a zip holding atomd.app); fill url and sha256 before the workflows can run.",
+  "atomd-build": {
+    "version": "0.1.0",
+    "nsh": "0.9.0",
+    "urls": [
+      "https://qns3.chatgo.pro/atomd/build-tool/{version}/{file}",
+      "https://github.com/ryzencool/atomd/releases/download/atomd-build-v{version}/{file}"
+    ],
+    "platforms": {
+      "macos-aarch64": {
+        "file": "atomd-build-0.1.0-macos-aarch64.zip",
+        "sha256": "",
+        "size": 0
+      },
+      "macos-x86_64": {
+        "file": "atomd-build-0.1.0-macos-x86_64.zip",
+        "sha256": "",
+        "size": 0
+      },
+      "windows-x86_64": {
+        "file": "atomd-build-0.1.0-windows-x86_64.zip",
+        "sha256": "",
+        "size": 0
+      },
+      "linux-x86_64": {
+        "file": "atomd-build-0.1.0-linux-x86_64.zip",
+        "sha256": "",
+        "size": 0
+      },
+      "linux-aarch64": {
+        "file": "atomd-build-0.1.0-linux-aarch64.zip",
+        "sha256": "",
+        "size": 0
+      }
+    }
+  },
+  "atomd": {
+    "version": "",
+    "url": "",
+    "sha256": "",
+    "exe": "atomd.app/Contents/MacOS/nsh-app-atomd"
+  },
+  "nsh": {
+    "version": "v0.9.0"
+  }
+}

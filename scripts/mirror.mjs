@@ -10,6 +10,8 @@
 //   repos/<owner>/<name>/<image>                           the images its README shows, by relative path
 //   repos/<owner>/<name>/releases/<version>/manifest.json
 //   repos/<owner>/<name>/releases/<version>/plugin.nshpkg
+//   hosted/<id>/README.md, CHANGELOG.md, nsh.json, <icon>, <image>   a plugin hosted here
+//   hosted/<id>/releases/<version>/manifest.json, plugin.nshpkg       (this repo's release <id>@<version>)
 //
 // The mirror is only a transport: atomd verifies every package against its
 // root and applies the signed revocations, wherever they came from.
@@ -119,7 +121,42 @@ function readmeImages(md) {
 
 const failed = [];
 const plugins = JSON.parse(readFileSync("plugins.json", "utf8"));
-for (const { id, repo, icon } of plugins) {
+const REGISTRY = env("GITHUB_REPOSITORY", "ryzencool/community-plugins");
+for (const { id, icon, hosted } of plugins.filter((p) => p.hosted)) {
+  // Hosted here (scripts/hosted/): its release is this repo's `<id>@<version>`,
+  // its page and logo come from hosted/<id>/ in this checkout.
+  try {
+    const { version } = hosted;
+    if (!VERSION.test(version ?? "") || version.includes("..") || !/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(id)) throw new Error("not a hosted entry");
+    const dir = `hosted/${id}/releases/${version}`;
+    for (const [file, type] of FILES) {
+      const head = await fetch(`${pub}/${dir}/${file}`, { method: "HEAD" }).catch(() => null);
+      if (head?.ok) continue;
+      const bytes = await get(`https://github.com/${REGISTRY}/releases/download/${id}@${version}/${file}`, true);
+      if (!bytes) throw new Error(`release ${id}@${version} has no ${file}`);
+      put(`${dir}/${file}`, bytes, type, IMMUTABLE);
+    }
+    const local = (path) => { try { return readFileSync(`hosted/${id}/${path}`); } catch { return null; } };
+    const type = icon && ICON_TYPES[icon.split(".").pop().toLowerCase()];
+    if (type && !icon.split("/").some((c) => c === ".." || !c)) {
+      const bytes = local(icon);
+      if (bytes) await putFresh(`hosted/${id}/${icon}`, bytes, type);
+    }
+    for (const doc of ["README.md", "CHANGELOG.md", "nsh.json"]) {
+      const bytes = local(doc);
+      if (!bytes) continue;
+      await putFresh(`hosted/${id}/${doc}`, bytes, doc.endsWith(".md") ? "text/markdown; charset=utf-8" : "application/json");
+      if (doc !== "README.md") continue;
+      for (const path of readmeImages(bytes.toString("utf8")).slice(0, IMAGES_MAX)) {
+        const image = local(path);
+        if (image && image.length <= IMAGE_BYTES_MAX) await putFresh(`hosted/${id}/${path}`, image, IMAGE_TYPES[path.split(".").pop().toLowerCase()]);
+      }
+    }
+  } catch (e) {
+    failed.push(`${id}: ${e.message}`);
+  }
+}
+for (const { id, repo, icon } of plugins.filter((p) => !p.hosted)) {
   try {
     if (!REPO.test(repo)) throw new Error(`repo \`${repo}\` is not owner/name`);
     const latest = await get(`https://raw.githubusercontent.com/${repo}/HEAD/manifest.json`);

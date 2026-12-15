@@ -1,0 +1,66 @@
+name: Hosted check
+
+# A plugin's source sent from atomd (`atomd plugin publish`, or Settings →
+# Plugins → Publish): a pull request adding or updating hosted/<id>/. This
+# builds it with the official atomd-build, runs `atomd plugin check` and its
+# tests. It runs the submitted code, so it has no secrets and no write
+# token: the trusted Hosted review workflow reads its outcome and labels,
+# comments or merges (scripts/hosted/review.mjs).
+on:
+  pull_request:
+    paths: ["hosted/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosted-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # The NSH atomd embeds (scripts/hosted/tools.json).
+  NSH_VERSION: v0.9.0
+
+jobs:
+  check:
+    # atomd-build is published for macOS and Windows first.
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Which plugin
+        id: which
+        run: |
+          ids=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD -- hosted | cut -d/ -f2 | sort -u)
+          [ "$(echo "$ids" | wc -l | tr -d ' ')" = 1 ] && [ -n "$ids" ] || { echo "::error::one plugin per pull request (hosted/<id>/ only): $ids"; exit 1; }
+          echo "id=$ids" >> "$GITHUB_OUTPUT"
+
+      - name: Install the tools
+        run: node scripts/hosted/install-tools.mjs atomd-build atomd
+
+      # Before any of its code runs: what the review reads.
+      - name: atomd plugin check
+        run: |
+          mkdir -p review
+          echo '{"pr":${{ github.event.pull_request.number }},"head":"${{ github.event.pull_request.head.sha }}","id":"${{ steps.which.outputs.id }}"}' > review/pr.json
+          node scripts/hosted/digest.mjs "hosted/${{ steps.which.outputs.id }}" > review/digest.txt
+          work=$(mktemp -d)
+          cp -R "hosted/${{ steps.which.outputs.id }}" "$work/plugin"
+          "$ATOMD_CLI" plugin check "$work/plugin" --json > review/check.json || status=$?
+          cat review/check.json
+          exit ${status:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-review
+          path: review/
+          if-no-files-found: ignore
+
+      - name: Build and test
+        run: scripts/hosted/build.sh "${{ steps.which.outputs.id }}" "$RUNNER_TEMP/build" --test

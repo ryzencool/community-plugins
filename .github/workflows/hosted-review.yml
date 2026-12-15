@@ -1,0 +1,45 @@
+name: Hosted review
+
+# After Hosted check ran on a pull request: labels it (checks-failed,
+# needs-review, auto-approved), comments what a reviewer should know, and
+# merges an update that needs no maintainer (scripts/hosted/review.mjs).
+# Trusted: it runs this repo's scripts from main, reads the pull request
+# through the API and never runs its code.
+on:
+  workflow_run:
+    workflows: ["Hosted check"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+jobs:
+  review:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: hosted-review
+          path: review
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+        continue-on-error: true
+      - name: Review
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          # The artifact is the submitted run's: only its number is taken,
+          # checked against the run's own head below.
+          pr=$(node -e 'const n = Number(require("./review/pr.json").pr); if (!Number.isInteger(n) || n < 1) process.exit(1); console.log(n)' 2>/dev/null) || { echo "no hosted plugin in this run"; exit 0; }
+          node scripts/hosted/review.mjs --pr "$pr" \
+            --head "${{ github.event.workflow_run.head_sha }}" \
+            --conclusion "${{ github.event.workflow_run.conclusion }}" \
+            --check review/check.json

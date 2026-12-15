@@ -137,7 +137,7 @@ const CODE = /\.(tsx?|jsx?|mjs|cjs)$/i;
 export function scan(files) {
   const notes = [];
   for (const { path, bytes } of files) {
-    if (/(^|\/)(node_modules|\.nsh|\.git)\//.test(path) || /\.(nshpkg|nshc|secret|cert)$/.test(path)) {
+    if (/(^|\/)(node_modules|\.nsh|\.git)\//.test(path) || /\.(nshpkg|nshc|secret|cert|pem|key|p12|pfx|jks|keystore)$/.test(path)) {
       notes.push(`${path}: not source (atomd never sends it)`);
       continue;
     }

@@ -80,6 +80,21 @@ export function review(capabilities, previous) {
   return { automatic: reasons.length === 0, reasons, newGrants };
 }
 
+/** Why hosted plugin `id` would take over a plugin released from its own
+ * repo, or null. One id is either hosted here or released from its own
+ * repo, never both: the registry's key (certified for every plugin) never
+ * signs a plugin with a key of its own, and atomd refuses that too
+ * (atomd-plugin-host distribution.rs `check_signer`). `plugins`:
+ * plugins.json; `has(path)`: whether the registry has that file. */
+export function independent(id, plugins, has) {
+  const listed = plugins.find((p) => p.id === id && p.repo);
+  if (listed) return `${id} is released from its own repo (${listed.repo}): it cannot be hosted here`;
+  for (const path of [`keys/${id}.pub`, `certs/${id}.cert`]) {
+    if (has(path)) return `${id} has a release key of its own (${path}): it cannot be hosted here`;
+  }
+  return null;
+}
+
 /** What keeps hosted/<id>/ out of the registry (atomd checks the same
  * before sending). `files`: [{path, bytes}] of the folder. */
 export function rules(id, files) {
@@ -94,6 +109,7 @@ export function rules(id, files) {
   const n = json("nsh.json");
   if (!ID.test(id)) problems.push(`\`${id}\` is not a plugin id`);
   if (/atomd|plugin/i.test(id)) problems.push(`the id \`${id}\` must not contain "atomd" or "plugin"`);
+  if (id === "hosted") problems.push("the id `hosted` is the registry's own (keys/hosted.pub, certs/hosted.cert)");
   if (m) {
     if (m.id !== id) problems.push(`manifest.json id is ${m.id}, the folder is hosted/${id}`);
     if (!VERSION.test(m.version ?? "") || m.version.includes("..")) problems.push(`\`${m.version}\` is not a version`);

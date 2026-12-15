@@ -1,10 +1,11 @@
 name: Hosted publish
 
-# A hosted plugin's version merged into main: built again from the merged
-# source with the official atomd-build, signed with the registry's release
-# key (and the certificate atomd's root gave it for that plugin), verified
-# as atomd verifies it, released as `<id>@<version>`, then listed in
-# plugins.json and mirrored (scripts/hosted/sign.sh, release.sh).
+# A hosted plugin's version merged into main (the merge is its approval):
+# built again from the merged source with the official atomd-build, signed
+# with the registry's release key (certs/hosted.cert: atomd's root certified
+# it once for every plugin), verified as atomd verifies it, released as
+# `<id>@<version>`, then listed in plugins.json and mirrored
+# (scripts/hosted/sign.sh, release.sh). Set up by scripts/hosted/setup.sh.
 on:
   push:
     branches: [main]

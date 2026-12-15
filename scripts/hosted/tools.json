@@ -1,5 +1,5 @@
 {
-  "_comment": "Pinned tools the hosted-plugin workflows run (scripts/hosted/install-tools.sh). atomd-build: copy version, urls and platforms from atomd's crates/atomd-plugin-host/src/plugins/build_tool.json when atomd releases a new build tool. atomd: the atomd release whose CLI runs `atomd plugin check` (a zip holding atomd.app); fill url and sha256 before the workflows can run.",
+  "_comment": "Pinned tools the hosted-plugin workflows run (install-tools.mjs), checked by SHA-256. Written by scripts/hosted/pin-tools.mjs, which atomd's release scripts run on a checkout of this repo beside atomd's: atomd-build from scripts/release-build-tool.sh (the pins atomd itself carries), atomd (the macOS app whose CLI runs `atomd plugin check`) from desktop/scripts/publish-update.sh. Not edited by hand.",
   "atomd-build": {
     "version": "0.1.0",
     "nsh": "0.9.0",
@@ -10,18 +10,18 @@
     "platforms": {
       "macos-aarch64": {
         "file": "atomd-build-0.1.0-macos-aarch64.zip",
-        "sha256": "",
-        "size": 0
+        "sha256": "65fc58ab636726d05a14cfcd89b05cd441546784083847e07722316a5de9fb4e",
+        "size": 34690360
       },
       "macos-x86_64": {
         "file": "atomd-build-0.1.0-macos-x86_64.zip",
-        "sha256": "",
-        "size": 0
+        "sha256": "bbb9fb006af35ce05a21ff94b11bfd69cff18284c4c32b438d3a17fdbb41966f",
+        "size": 38157689
       },
       "windows-x86_64": {
         "file": "atomd-build-0.1.0-windows-x86_64.zip",
-        "sha256": "",
-        "size": 0
+        "sha256": "f708e3508bea6515b4d7e3232f553950c2af36fa901f8582dad6f29a7bf19ceb",
+        "size": 39974933
       },
       "linux-x86_64": {
         "file": "atomd-build-0.1.0-linux-x86_64.zip",
@@ -39,7 +39,7 @@
     "version": "",
     "url": "",
     "sha256": "",
-    "exe": "atomd.app/Contents/MacOS/nsh-app-atomd"
+    "exe": "atomd.app/Contents/MacOS/atomd"
   },
   "nsh": {
     "version": "v0.9.0"

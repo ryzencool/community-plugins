@@ -2,7 +2,9 @@
 # Builds hosted plugin <id> (build.sh; no tests here: they ran before the
 # merge, and no plugin code runs where the key is), then packages and signs
 # it with the registry's release key and the certificate atomd's root gave
-# that key for this id, and verifies it as atomd will. Writes
+# that key once for every plugin (certs/hosted.cert, `dev.atomd.plugin.*`:
+# scripts/hosted/setup.sh), and verifies it as atomd will. Refuses an id
+# released from its own repo (lib.mjs `independent`). Writes
 # <out>/manifest.json, <out>/plugin.nshpkg and <out>/release.json.
 #   scripts/hosted/sign.sh <id> <out>
 # Env: HOSTED_RELEASE_KEY (the key's `.secret` contents) or
@@ -13,9 +15,15 @@ set -eu
 id="$1"; out="$2"
 here=$(cd "$(dirname "$0")" && pwd)
 registry=$(pwd)
-cert="$registry/certs/$id.cert"
+cert="$registry/certs/hosted.cert"
 root="${ROOT_PUB:-$registry/root.pub}"
-[ -f "$cert" ] || { echo "no certs/$id.cert: a maintainer certifies the registry's key for $id first (scripts/certify.sh $id keys/hosted.pub)"; exit 1; }
+[ -f "$cert" ] || { echo "no certs/hosted.cert: the registry's release key is not certified (scripts/hosted/setup.sh)"; exit 1; }
+node --input-type=module -e '
+  import { existsSync, readFileSync } from "node:fs";
+  import { independent } from "'"$here"'/lib.mjs";
+  const taken = independent(process.argv[1], JSON.parse(readFileSync("plugins.json", "utf8")), existsSync);
+  if (taken) { console.error(taken); process.exit(1); }
+' "$id"
 work=$(mktemp -d)
 trap 'rm -r -f "$work"' EXIT
 "$here/build.sh" "$id" "$work/build"

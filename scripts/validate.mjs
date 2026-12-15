@@ -6,7 +6,7 @@
 //
 // Needs `nsh` on PATH for the package check, and GITHUB_TOKEN for the API.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -45,14 +45,33 @@ for (const [i, p] of plugins.entries()) {
   if (/atomd|plugin/i.test(p.id ?? "") && p.author !== "atomd") fail(`${where}: id must not contain "atomd" or "plugin"`);
   if (seen.has(p.id)) fail(`${where}: duplicate id`);
   seen.add(p.id);
+  // One id is either hosted here (signed with the registry's key, certified
+  // for every plugin) or released from its own repo (its own key), never
+  // both: neither key may take over the other's plugin (scripts/hosted/lib.mjs
+  // `independent`; atomd refuses it too).
+  if (p.id === "hosted") fail(`${where}: \`hosted\` is the registry's own (keys/hosted.pub, certs/hosted.cert)`);
   if (p.hosted !== undefined) {
     if (p.repo !== undefined) fail(`${where}: a hosted plugin names no repo`);
+    for (const path of [`keys/${p.id}.pub`, `certs/${p.id}.cert`]) {
+      if (existsSync(path)) fail(`${where}: a hosted plugin has no key of its own (${path})`);
+    }
     if (!/^[0-9][0-9A-Za-z.+-]{0,63}$/.test(p.hosted?.version ?? "")) fail(`${where}: hosted.version must be a version`);
     if (typeof p.hosted?.owner !== "string" || !p.hosted.owner) fail(`${where}: hosted.owner is required`);
     if (!existsSync(`hosted/${p.id}/manifest.json`)) fail(`${where}: no hosted/${p.id}/manifest.json`);
-  } else if (!/^[\w.-]+\/[\w.-]+$/.test(p.repo ?? "")) fail(`${where}: repo must be owner/name`);
+  } else {
+    if (!/^[\w.-]+\/[\w.-]+$/.test(p.repo ?? "")) fail(`${where}: repo must be owner/name`);
+    if (existsSync(`hosted/${p.id}`)) fail(`${where}: ${p.id} is hosted here (hosted/${p.id}/): choose another id`);
+  }
   if ((p.description ?? "").length > 250) fail(`${where}: description longer than 250 characters`);
 }
+
+for (const dir of ["keys", "certs"]) {
+  for (const name of existsSync(dir) ? readdirSync(dir) : []) {
+    const id = name.replace(/\.(pub|cert)$/, "");
+    if (id !== "hosted" && existsSync(`hosted/${id}`)) fail(`${dir}/${name}: ${id} is hosted here (hosted/${id}/), signed with the registry's key`);
+  }
+}
+if (existsSync("keys/hosted.pub") !== existsSync("certs/hosted.cert")) fail("keys/hosted.pub and certs/hosted.cert go together (scripts/hosted/setup.sh)");
 
 let changed = plugins;
 if (base) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Installs the tools the hosted-plugin workflows run, pinned in tools.json
 // and checked by SHA-256: atomd-build (build, type check, test) and atomd's
-// CLI (`atomd plugin check`). A tool whose env var is already set (a local
+// CLI (`atomd plugin check`, from its macOS release). A tool whose env var is already set (a local
 // path: ATOMD_BUILD, ATOMD_CLI) is kept. Prints `NAME=path` lines, and
 // appends them to $GITHUB_ENV in Actions.
 //
@@ -71,10 +71,20 @@ if (want.includes("atomd")) {
   if (process.env.ATOMD_CLI) lines.push(`ATOMD_CLI=${process.env.ATOMD_CLI}`);
   else {
     const t = tools.atomd;
-    if (!t.url) throw new Error("scripts/hosted/tools.json: set atomd.url and atomd.sha256 (the atomd release whose CLI checks plugins)");
+    if (!t.url) throw new Error("scripts/hosted/tools.json: atomd is not pinned yet (atomd's desktop/scripts/publish-update.sh pins the release it publishes)");
     const dir = join(root, `atomd-${t.version}`);
     const exe = join(dir, t.exe);
-    if (!existsSync(exe)) unzip(await download([t.url], t.sha256, 0, "atomd.zip"), dir, "atomd.zip");
+    if (!existsSync(exe)) {
+      // The macOS release archive (.tar.gz holding atomd.app), or a zip.
+      const name = t.url.split("/").pop();
+      const bytes = await download([t.url], t.sha256, 0, name);
+      if (name.endsWith(".zip")) unzip(bytes, dir, name);
+      else {
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, name), bytes);
+        execFileSync("tar", ["-xzf", join(dir, name), "-C", dir]);
+      }
+    }
     lines.push(`ATOMD_CLI=${exe}`);
   }
 }

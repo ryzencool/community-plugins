@@ -5,6 +5,7 @@
 // the pull request through the API and never runs its code.
 //
 //   - only hosted/<id>/ of one plugin changed; the registry's rules hold;
+//     the id is not one released from its own repo (lib.mjs `independent`);
 //   - its version is newer than the one merged; an update comes from the
 //     plugin's owner;
 //   - the review atomd showed the author (lib.mjs `review`): a first
@@ -18,9 +19,10 @@
 //          (GITHUB_TOKEN with pull-requests and contents write, GITHUB_REPOSITORY)
 // Offline: node scripts/hosted/review.mjs --local <folder of the plugin> --id <id> --author <login>
 //          [--base <folder of the merged version>] [--owner <login>] [--conclusion success] [--digest <shown>]
-//          prints the decision as JSON.
-import { readFileSync } from "node:fs";
-import { digest, grants, LABELS, readTree, review, rules, scan } from "./lib.mjs";
+//          prints the decision as JSON. Run from the registry's root: its
+//          plugins.json, keys/ and certs/ are read.
+import { existsSync, readFileSync } from "node:fs";
+import { digest, grants, independent, LABELS, readTree, review, rules, scan } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const opt = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
@@ -44,13 +46,14 @@ export function newer(a, b) {
 }
 
 /** The decision for one pull request. */
-export function decide({ changed, id, files, baseFiles, author, owner, conclusion, shownDigest, check }) {
+export function decide({ changed, id, files, baseFiles, author, owner, conclusion, shownDigest, check, taken }) {
   const problems = [];
   const notes = [];
   const outside = changed.filter((p) => !p.startsWith(`hosted/${id}/`));
   if (outside.length) problems.push(`only hosted/${id}/ may change in this pull request, not: ${outside.slice(0, 10).join(", ")}`);
   const { problems: broken, manifest, nsh } = rules(id, files);
   problems.push(...broken);
+  if (taken) problems.push(taken);
   const base = baseFiles?.length ? rules(id, baseFiles) : null;
   if (manifest && base?.manifest && !newer(manifest.version, base.manifest.version)) {
     problems.push(`version ${manifest.version} must be newer than the merged ${base.manifest.version}`);
@@ -94,6 +97,7 @@ export function decide({ changed, id, files, baseFiles, author, owner, conclusio
 if (opt("--local")) {
   const files = readTree(opt("--local"));
   const id = opt("--id");
+  const plugins = existsSync("plugins.json") ? JSON.parse(readFileSync("plugins.json", "utf8")) : [];
   const out = decide({
     changed: files.map((f) => `hosted/${id}/${f.path}`),
     id,
@@ -103,6 +107,7 @@ if (opt("--local")) {
     owner: opt("--owner"),
     conclusion: opt("--conclusion") ?? "success",
     shownDigest: opt("--digest"),
+    taken: independent(id, plugins, existsSync),
   });
   console.log(JSON.stringify(out, null, 2));
   process.exit(0);
@@ -161,6 +166,8 @@ const baseFiles = await tree(baseRef.object.sha, `hosted/${id}/`);
 const listedJson = await api("GET", `/repos/${repo}/contents/plugins.json?ref=${baseRef.object.sha}`);
 const listed = JSON.parse(Buffer.from(listedJson.content, "base64").toString("utf8"));
 const owner = listed.find((p) => p.id === id)?.hosted?.owner;
+const baseTree = await api("GET", `/repos/${repo}/git/trees/${baseRef.object.sha}?recursive=1`);
+const basePaths = new Set((baseTree?.tree ?? []).map((e) => e.path));
 const shownDigest = /<!-- atomd-publish (\{.*?\}) -->/s.exec(pr.body ?? "")?.[1];
 let check = [];
 if (opt("--check")) {
@@ -176,6 +183,7 @@ const out = decide({
   conclusion: opt("--conclusion"),
   shownDigest: shownDigest ? JSON.parse(shownDigest).digest : undefined,
   check: Array.isArray(check) ? check : [],
+  taken: independent(id, listed, (path) => basePaths.has(path)),
 });
 console.log(JSON.stringify({ ...out, comment: undefined }, null, 2));
 if (dry) process.exit(0);

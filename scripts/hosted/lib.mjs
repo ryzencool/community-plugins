@@ -120,22 +120,103 @@ export function rules(id, files) {
     if (n.id !== `dev.atomd.plugin.${id}`) problems.push(`nsh.json id must be dev.atomd.plugin.${id}`);
     if (n.version !== m.version) problems.push(`nsh.json version ${n.version} ≠ manifest.json ${m.version}`);
   }
+  if (m) problems.push(...skillRules(m, files));
   if (!LICENSES.some(file)) problems.push("a LICENSE file is required");
   if (!file("README.md")) problems.push("README.md is required");
   return { problems, manifest: m, nsh: n };
 }
 
+// Skills a plugin carries (manifest `contributes.skills`, API 1.65): a
+// folder whose subfolders with a SKILL.md are skills (Agent Skills format,
+// agentskills.io). atomd checks the same (atomd-core skill.rs `problems`,
+// plugin-host publish.rs `skill_rules`). atomd's agent reads a skill's
+// files; it never runs its scripts, but other agents might: scan() reads them.
+export const SKILL_NAME_MAX = 64;
+export const SKILL_DESCRIPTION_MAX = 1024;
+const SKILLS_MAX = 32;
+const SKILL_DEPTH_MAX = 4;
+
+export const validSkillName = (n) =>
+  n.length > 0 && n.length <= SKILL_NAME_MAX && /^[a-z0-9-]+$/.test(n) && !n.startsWith("-") && !n.endsWith("-") && !n.includes("--");
+
+/** A SKILL.md's front matter's top-level string values (plain, quoted,
+ * or a `|` / `>` block), and its body; null without front matter. */
+export function skillParts(text) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+  if (lines[0].trim() !== "---") return null;
+  const end = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
+  if (end < 0) return null;
+  const front = {};
+  for (let i = 1; i < end; i++) {
+    const m = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(lines[i]);
+    if (!m) continue;
+    let value = m[2].trim();
+    if (/^[|>][+-]?$/.test(value)) {
+      const block = [];
+      while (i + 1 < end && (/^\s/.test(lines[i + 1]) || lines[i + 1] === "")) block.push(lines[++i].trim());
+      value = block.join(value.startsWith(">") ? " " : "\n").trim();
+    } else if (/^(["']).*\1$/.test(value)) {
+      value = value.slice(1, -1);
+    }
+    front[m[1]] = value;
+  }
+  return { front, body: lines.slice(end + 1).join("\n") };
+}
+
+/** What is wrong with a SKILL.md in folder `folder` (none: []). */
+export function skillProblems(text, folder) {
+  const parts = skillParts(text);
+  if (!parts) return ["it has no front matter: start with `---`, `name:` and `description:`, then `---`"];
+  const out = [];
+  const name = (parts.front.name ?? "").trim();
+  if (!name) out.push("`name` is missing");
+  else if (!validSkillName(name)) out.push(`\`name\` \`${name}\`: lowercase letters, digits and hyphens, at most ${SKILL_NAME_MAX}, no hyphen first, last or twice`);
+  else if (name !== folder) out.push(`\`name\` \`${name}\` is not its folder's name \`${folder}\``);
+  const description = (parts.front.description ?? "").trim();
+  if (!description) out.push("`description` is missing: say what it does and when to use it");
+  else if ([...description].length > SKILL_DESCRIPTION_MAX) out.push(`\`description\` is over ${SKILL_DESCRIPTION_MAX} characters`);
+  if (!parts.body.trim()) out.push("it has no instructions after the front matter");
+  return out;
+}
+
+/** The skills folder's problems: each skill's SKILL.md checked (a skill
+ * folder inside another's is the outer one's file). */
+export function skillRules(manifest, files) {
+  const root = manifest?.contributes?.skills;
+  if (typeof root !== "string") return [];
+  const base = root.replace(/^\.\//, "").replace(/\/+$/, "");
+  const folders = files
+    .map((f) => f.path)
+    .filter((p) => p.startsWith(`${base}/`) && p.endsWith("/SKILL.md"))
+    .map((p) => p.slice(base.length + 1, -"/SKILL.md".length))
+    .filter((f) => f && f.split("/").length <= SKILL_DEPTH_MAX && f.split("/").every((c) => !c.startsWith(".")))
+    .sort();
+  const skills = folders.filter((f) => !folders.some((o) => f.startsWith(`${o}/`)));
+  if (!skills.length) return [`${base}/ has no skill: a folder in it with a SKILL.md is one`];
+  if (skills.length > SKILLS_MAX) return [`skills: more than ${SKILLS_MAX}`];
+  const problems = [];
+  for (const f of skills) {
+    const text = files.find((x) => x.path === `${base}/${f}/SKILL.md`).bytes.toString("utf8");
+    for (const p of skillProblems(text, f.split("/").pop())) problems.push(`${base}/${f}/SKILL.md: ${p}`);
+  }
+  return problems;
+}
+
 const IMAGE = /\.(png|jpe?g|webp|gif|svg|ico)$/i;
 const AUDIO = /\.(mp3|wav|m4a|ogg)$/i;
 const FONT = /\.(woff2?|ttf|otf)$/i;
-const TEXT = /\.(tsx?|jsx?|mjs|cjs|json|md|txt|css|svg|html|ya?ml|toml|csv)$|(^|\/)(LICEN[CS]E|COPYING)[^/]*$/i;
+const TEXT = /\.(tsx?|jsx?|mjs|cjs|json|md|txt|css|svg|html|ya?ml|toml|csv|sh|bash|zsh|py|rb|pl|ps1|bat)$|(^|\/)(LICEN[CS]E|COPYING)[^/]*$/i;
+// A script beside a skill: atomd's agent never runs it, but another agent
+// reading the skill might, so a reviewer reads it.
+const SKILL_SCRIPT = /\.(sh|bash|zsh|py|rb|pl|ps1|bat|js|mjs|cjs|ts)$/i;
 const CODE = /\.(tsx?|jsx?|mjs|cjs)$/i;
 
 /** What a reviewer should look at in the source (never a reason to
  * merge): dynamic code, minified or generated code, embedded blobs,
  * binaries that aren't images, audio or fonts, files atomd never sends. */
-export function scan(files) {
+export function scan(files, manifest) {
   const notes = [];
+  const skills = typeof manifest?.contributes?.skills === "string" ? manifest.contributes.skills.replace(/^\.\//, "").replace(/\/+$/, "") + "/" : null;
   for (const { path, bytes } of files) {
     if (/(^|\/)(node_modules|\.nsh|\.git)\//.test(path) || /\.(nshpkg|nshc|secret|cert|pem|key|p12|pfx|jks|keystore)$/.test(path)) {
       notes.push(`${path}: not source (atomd never sends it)`);
@@ -145,6 +226,7 @@ export function scan(files) {
       if (!IMAGE.test(path) && !AUDIO.test(path) && !FONT.test(path)) notes.push(`${path}: a binary file`);
       continue;
     }
+    if (skills && path.startsWith(skills) && SKILL_SCRIPT.test(path)) notes.push(`${path}: a skill's script (atomd never runs it; other agents might)`);
     if (!CODE.test(path) || path.startsWith("atomd/")) continue;
     const text = bytes.toString("utf8");
     if (/\beval\s*\(|\bnew\s+Function\s*\(|\bFunction\s*\(\s*["'`]/.test(text)) notes.push(`${path}: runs code built from strings (eval / Function)`);

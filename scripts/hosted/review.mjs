@@ -65,7 +65,7 @@ export function decide({ changed, id, files, baseFiles, author, owner, conclusio
   }
   const sum = digest(files);
   if (shownDigest && shownDigest !== sum) notes.push(`the source digest is ${sum}, atomd showed the author ${shownDigest} (changed since it was sent)`);
-  const looked = scan(files);
+  const looked = scan(files, manifest);
   notes.push(...looked);
   for (const d of check ?? []) {
     if (d.code === "capability/grant") notes.push(`declared but not used in the code: ${d.message}`);

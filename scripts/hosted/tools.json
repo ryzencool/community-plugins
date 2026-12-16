@@ -36,9 +36,9 @@
     }
   },
   "atomd": {
-    "version": "1.10.0",
-    "url": "https://qns3.chatgo.pro/atomd/desktop/1.10.0/f442c6a24f21/atomd-1.10.0-macos-aarch64.tar.gz",
-    "sha256": "d9a1c2dbb588caecf181cdecc3b24fa392bf93bd8428f324aac35a8bd424a45e",
+    "version": "1.10.1",
+    "url": "https://qns3.chatgo.pro/atomd/desktop/1.10.1/935ed17248eb/atomd-1.10.1-macos-aarch64.tar.gz",
+    "sha256": "cbaa1d87d9e13ae6169fbbcda0dfde360b3ac4a9acbde2ceba14fd1c21ef5433",
     "exe": "atomd.app/Contents/MacOS/atomd"
   },
   "nsh": {

@@ -29,6 +29,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          # The base too: "Which plugin" diffs against it.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:

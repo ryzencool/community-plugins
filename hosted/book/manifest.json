@@ -1,0 +1,68 @@
+{
+  "$schema": "./atomd/manifest.schema.json",
+  "id": "book",
+  "name": "%plugin.name%",
+  "version": "1.0.0",
+  "description": "%plugin.description%",
+  "author": "atomd",
+  "authorUrl": "https://github.com/atomd-app",
+  "api": 1,
+  "minApi": "1.60",
+  "contributes": {
+    "commands": [
+      {
+        "id": "read",
+        "title": "%command.read%",
+        "icon": "book-open",
+        "when": "(menu == 'file' && (isFolder || fileExtension == 'md' || fileExtension == 'markdown')) || menu == 'files' || (menu == 'tab' && leafView == 'note') || (menu == 'palette' && noteOpen)"
+      }
+    ],
+    "menus": {
+      "file": [
+        {
+          "command": "read",
+          "icon": "book-open"
+        }
+      ],
+      "files": [
+        {
+          "command": "read",
+          "icon": "book-open"
+        }
+      ],
+      "tab": [
+        {
+          "command": "read",
+          "icon": "book-open"
+        }
+      ]
+    },
+    "views": [
+      {
+        "id": "book",
+        "title": "%view.book%",
+        "icon": "book-open",
+        "kind": "app",
+        "entry": "panels/book/bundle.js",
+        "source": "panels/Book.tsx",
+        "drops": [
+          "folder",
+          "file"
+        ]
+      }
+    ],
+    "ribbon": [
+      {
+        "id": "book",
+        "icon": "book-open",
+        "title": "%view.book%",
+        "view": "book"
+      }
+    ]
+  },
+  "grants": {
+    "host": [
+      "atomd.vault.tags"
+    ]
+  }
+}

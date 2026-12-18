@@ -101,6 +101,14 @@
     "icon": "icon.svg"
   },
   {
+    "id": "theme-craft",
+    "name": "Craft theme",
+    "author": "atomd",
+    "description": "Craft-style: a soft grey window, white rounded page cards, pill tabs and near-black ink.",
+    "repo": "ryzencool/atomd-theme-craft",
+    "icon": "icon.svg"
+  },
+  {
     "id": "book",
     "name": "Book",
     "author": "atomd",

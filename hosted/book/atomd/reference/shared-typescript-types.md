@@ -1209,6 +1209,22 @@ export interface HostCalls {
    * @since API 1.64
    */
   "atomd.ui.setBlockState": { data: { key: string; state: unknown }; result: null };
+  /** Changes where links to a file lead in notes.
+   * @since API 1.67
+   */
+  "atomd.vault.relink": { data: { path: string; from: string; to: string }; result: { path: string; count: number; hash: string } };
+  /** Exports notes as files of its kind.
+   * @since API 1.67
+   */
+  "atomd.export.done": { data: { seq: number; data?: string; from?: string; error?: string }; result: null };
+  /** Draws its blocks in exported notes.
+   * @since API 1.67
+   */
+  "atomd.export.block": { data: { seq: number; items: { key: string; src?: string; text?: string }[] }; result: null };
+  /** Keeps your vault's synced data in a storage of its own.
+   * @since API 1.67
+   */
+  "atomd.sync.reply": { data: { seq: number; data?: string | null; entries?: { key: string; size: number; modified?: number }[]; size?: number | null; folders?: string[]; error?: { kind: "transient" | "busy" | "unavailable" | "auth" | "quota" | "permanent"; message: string; retryAfter?: number } }; result: null };
 }
 
 /** Posts (`host.post(name, data)`), without a result. */
@@ -1261,5 +1277,9 @@ export interface HostPosts {
    * @since API 1.56
    */
   "atomd.agent.toolUpdate": Pick<HostCalls["atomd.agent.toolUpdate"], "data">;
+  /** Draws the formulas in notes.
+   * @since API 1.67
+   */
+  "atomd.ui.math": { data: { key: string; src: string; width: number; height: number; baseline?: number } | { key: string; error: string } };
 }
 ```

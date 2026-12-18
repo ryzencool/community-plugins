@@ -76,7 +76,7 @@ const LOOKS = {
 const look = computed(() => LOOKS[colorScheme()]);
 /** Book type: the platform's text serif, then CJK serifs. */
 const SERIF = "'New York', 'Iowan Old Style', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', serif";
-const serif = { fontFamily: SERIF }; // atomd-allow-color: a book is set in a serif, on purpose
+const serif = { fontFamily: SERIF }; // atomd-allow-font: a book is set in a serif, on purpose
 
 type Geo = { two: boolean; pw: number; ph: number; pad: number; cw: number; ch: number; font: number; key: string };
 const FOOT = 28;

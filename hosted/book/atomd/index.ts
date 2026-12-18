@@ -669,6 +669,22 @@ export const onPaste = (fn: (p: Paste) => string | boolean | void | Promise<stri
     }
   });
 
+/** Files pasted, dropped or picked into a note, already saved and linked there (`contributes.attachments`). */
+export type AttachmentAdded = {
+  note: string;
+  files: { path: string; name: string; mime: string; size: number }[];
+  source: "paste" | "drop" | "pick";
+};
+
+/** Hears of the files added to notes (`contributes.attachments`, API 1.67). Nothing waits for the handler: change
+ * where their links lead with `relink`. */
+export const onAttachment = (fn: (e: AttachmentAdded) => void | Promise<void>) =>
+  host.on<AttachmentAdded>("atomd.attachment.added", fn);
+
+/** In note `path`, the links, images and embeds that lead to `from` (a vault path or an http(s) address) lead to
+ * `to` instead: another file of the vault, or a web address (API 1.67). */
+export const relink = (path: string, from: string, to: string) => call("atomd.vault.relink", { path, from, to });
+
 /** Hears Save (⌘S) first (`contributes.willSave`): the note is saved once the handler is done, or after a second. */
 export const onWillSave = (fn: (e: { seq: number; path: string; version: number }) => void | Promise<void>) =>
   host.on<{ seq: number; path: string; version: number }>("atomd.editor.willSave", async (e) => {

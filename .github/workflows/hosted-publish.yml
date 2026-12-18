@@ -17,12 +17,12 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NSH_VERSION: v0.9.0
+  NSH_VERSION: v0.10.0
 
 jobs:
   publish:
     if: github.repository == 'ryzencool/community-plugins'
-    runs-on: macos-14
+    runs-on: macos-15
     # Its secret is only given to runs of main (Settings → Environments).
     environment: hosted-release
     permissions:

@@ -1,37 +1,37 @@
 {
   "_comment": "Pinned tools the hosted-plugin workflows run (install-tools.mjs), checked by SHA-256. Written by scripts/hosted/pin-tools.mjs, which atomd's release scripts run on a checkout of this repo beside atomd's: atomd-build from scripts/release-build-tool.sh (the pins atomd itself carries), atomd (the macOS app whose CLI runs `atomd plugin check`) from desktop/scripts/publish-update.sh. Not edited by hand.",
   "atomd-build": {
-    "version": "0.3.0",
-    "nsh": "0.10.0",
+    "version": "0.4.0",
+    "nsh": "0.10.1",
     "urls": [
       "https://qns3.chatgo.pro/atomd/build-tool/{version}/{file}",
       "https://github.com/ryzencool/atomd/releases/download/atomd-build-v{version}/{file}"
     ],
     "platforms": {
       "macos-aarch64": {
-        "file": "atomd-build-0.3.0-macos-aarch64.zip",
-        "sha256": "a6b056bb00a92ca21e31a40ea07eb5c81138935606a5a37a6c337fa6c9bc1759",
-        "size": 35500878
+        "file": "atomd-build-0.4.0-macos-aarch64.zip",
+        "sha256": "0658bd2cf1e4c36df848740cb9df26310cd8f4f27853024e013d2261b16cc943",
+        "size": 35571160
       },
       "macos-x86_64": {
-        "file": "atomd-build-0.3.0-macos-x86_64.zip",
-        "sha256": "3494b6aa0dff6fcc67af1b94056c4e610dcde5bf5fd1087ad909f2ce102ed3a7",
-        "size": 39071694
+        "file": "atomd-build-0.4.0-macos-x86_64.zip",
+        "sha256": "9677933c54a8a8fcfccaf28059b20d4490e1a1f5e193113c5046167e1696b5f4",
+        "size": 39144072
       },
       "windows-x86_64": {
-        "file": "atomd-build-0.3.0-windows-x86_64.zip",
-        "sha256": "17b50db33b14a51ff9c211ee6c8abf01ebfe22256de24ea2dd6b7bf6f553b6e9",
-        "size": 40953624
+        "file": "atomd-build-0.4.0-windows-x86_64.zip",
+        "sha256": "75f6bbc3f0485d12fed0af80e723fd33f03f6682677b57ad3bacf9d60a1010c9",
+        "size": 41026814
       },
       "linux-x86_64": {
-        "file": "atomd-build-0.3.0-linux-x86_64.zip",
-        "sha256": "4f59bcbad2dfbc66fc3ac969021bac78eafc395be23bd67fec9dc09bb07ad629",
-        "size": 39132745
+        "file": "atomd-build-0.4.0-linux-x86_64.zip",
+        "sha256": "aeec350d0a6e5ade972d9d5941db3cee420e687a5bbbb060b7fa720d1f4db2f2",
+        "size": 39203867
       },
       "linux-aarch64": {
-        "file": "atomd-build-0.3.0-linux-aarch64.zip",
-        "sha256": "b5f6cb1e6704b3cd31ec99e807454e1a906f4b9af4d68ed6f01e54355a25e21b",
-        "size": 36471122
+        "file": "atomd-build-0.4.0-linux-aarch64.zip",
+        "sha256": "24f89cc4b9d71a14fb6d3c22021f655f98ee1df57f1e9e6a74bb6a7a859a10dc",
+        "size": 36538096
       }
     }
   },
@@ -42,6 +42,6 @@
     "exe": "atomd.app/Contents/MacOS/atomd"
   },
   "nsh": {
-    "version": "v0.10.0"
+    "version": "v0.10.1"
   }
 }

@@ -1,7 +1,7 @@
 {
   "_comment": "Pinned tools the hosted-plugin workflows run (install-tools.mjs), checked by SHA-256. Written by scripts/hosted/pin-tools.mjs, which atomd's release scripts run on a checkout of this repo beside atomd's: atomd-build from scripts/release-build-tool.sh (the pins atomd itself carries), atomd (the macOS app whose CLI runs `atomd plugin check`) from desktop/scripts/publish-update.sh. Not edited by hand.",
   "atomd-build": {
-    "version": "0.2.0",
+    "version": "0.3.0",
     "nsh": "0.10.0",
     "urls": [
       "https://qns3.chatgo.pro/atomd/build-tool/{version}/{file}",
@@ -9,29 +9,29 @@
     ],
     "platforms": {
       "macos-aarch64": {
-        "file": "atomd-build-0.2.0-macos-aarch64.zip",
-        "sha256": "2f7660dae56ffa0dcfbe4b065b2e33e373bfc30e88e23378992724582ad65a65",
-        "size": 35477495
+        "file": "atomd-build-0.3.0-macos-aarch64.zip",
+        "sha256": "a6b056bb00a92ca21e31a40ea07eb5c81138935606a5a37a6c337fa6c9bc1759",
+        "size": 35500878
       },
       "macos-x86_64": {
-        "file": "atomd-build-0.2.0-macos-x86_64.zip",
-        "sha256": "dba4d74b8c34ba26784b1cce6f61f4caca23cbf61edb840704e4ce772f25c875",
-        "size": 39039701
+        "file": "atomd-build-0.3.0-macos-x86_64.zip",
+        "sha256": "3494b6aa0dff6fcc67af1b94056c4e610dcde5bf5fd1087ad909f2ce102ed3a7",
+        "size": 39071694
       },
       "windows-x86_64": {
-        "file": "atomd-build-0.2.0-windows-x86_64.zip",
-        "sha256": "88bef807c9ec249aa729bc8e899bab56661ac974fd0cc377ecfe1aef184bcfbe",
-        "size": 40918932
+        "file": "atomd-build-0.3.0-windows-x86_64.zip",
+        "sha256": "17b50db33b14a51ff9c211ee6c8abf01ebfe22256de24ea2dd6b7bf6f553b6e9",
+        "size": 40953624
       },
       "linux-x86_64": {
-        "file": "atomd-build-0.2.0-linux-x86_64.zip",
-        "sha256": "0610aefbfc4460f81d7cbf709ffa8308663f244baebd545fcd4a3cc8311f7b13",
-        "size": 39101293
+        "file": "atomd-build-0.3.0-linux-x86_64.zip",
+        "sha256": "4f59bcbad2dfbc66fc3ac969021bac78eafc395be23bd67fec9dc09bb07ad629",
+        "size": 39132745
       },
       "linux-aarch64": {
-        "file": "atomd-build-0.2.0-linux-aarch64.zip",
-        "sha256": "069802c8995a66d3beed4d61d531eac81b089f2910675729acb56e1a1d11e887",
-        "size": 36439838
+        "file": "atomd-build-0.3.0-linux-aarch64.zip",
+        "sha256": "b5f6cb1e6704b3cd31ec99e807454e1a906f4b9af4d68ed6f01e54355a25e21b",
+        "size": 36471122
       }
     }
   },

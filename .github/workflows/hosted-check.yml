@@ -23,8 +23,9 @@ env:
 
 jobs:
   check:
-    # atomd-build is published for macOS and Windows first.
-    runs-on: macos-15
+    # atomd-build is published for macOS and Windows first. A maintainer's
+    # own Mac (label atomd-mac): GitHub's macOS runners queue for long.
+    runs-on: [self-hosted, macOS, atomd-mac]
     steps:
       - uses: actions/checkout@v5
         with:

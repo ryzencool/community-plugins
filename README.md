@@ -23,7 +23,9 @@ To submit a plugin, follow [Publish your plugin](https://app.dinoai.fun/docs/ato
 3. Once approved, a maintainer adds `certs/<id>.cert` to the pull request
    (`scripts/certify.sh <id>`) and labels it `ready-to-merge`.
 4. You put the certificate in your repository's secrets and push a tag. Your release workflow signs
-   and publishes `manifest.json` and `plugin.nshpkg`.
+   and publishes `manifest.json` and `plugin.nshpkg`, and `components.nshpkg` as well when the
+   plugin draws in atomd's own engine (`components` in its manifest): that part is a package of its
+   own, signed for `dev.atomd.plugin.<id>.components`, which the certificate also covers.
 5. CI verifies the signed package against `root.pub`, and the pull request is merged.
 
 Later versions need no pull request: push a tag. A version that declares new capabilities asks

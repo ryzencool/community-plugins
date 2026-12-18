@@ -10,8 +10,9 @@
 # Env: HOSTED_RELEASE_KEY (the key's `.secret` contents) or
 # HOSTED_RELEASE_KEY_FILE (its path); ATOMD_BUILD; `nsh` on PATH, the
 # version atomd embeds (tools.json); ROOT_PUB names another root (tests),
-# default root.pub.
+# default root.pub; ATOMD_APP_ID the app a components part extends.
 set -eu
+: "${ATOMD_APP_ID:=com.shanks.atomd}"
 id="$1"; out="$2"
 here=$(cd "$(dirname "$0")" && pwd)
 registry=$(pwd)
@@ -35,6 +36,21 @@ if [ -z "$key" ]; then
 fi
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
+# A components part is a package of its own, for its own id (atomd's root
+# certified this key for `dev.atomd.plugin.*`, which covers it), signed
+# before the plugin's: atomd stages it for NSH to load into its engine.
+centry=$(node -p 'JSON.parse(require("fs").readFileSync("hosted/'"$id"'/manifest.json","utf8")).components?.entry ?? ""')
+if [ -n "$centry" ]; then
+  api=$(node -p 'JSON.parse(require("fs").readFileSync("hosted/'"$id"'/manifest.json","utf8")).minApi ?? ""')
+  build=$(node -p 'JSON.parse(require("fs").readFileSync("hosted/'"$id"'/nsh.json","utf8")).build ?? 1')
+  module="$work/build/plugin/$(dirname "$centry")/$(basename "$centry" .nshpkg).js"
+  (cd "$work/build/plugin" && nsh publish "$module" \
+    --extension --host "$ATOMD_APP_ID" --api "$api" \
+    --id "dev.atomd.plugin.$id.components" \
+    --app-version "$(node -p 'JSON.parse(require("fs").readFileSync("manifest.json","utf8")).version')" \
+    --build "$build" --key "$key" --cert "$cert" -o "$out/components.nshpkg")
+  nsh verify "$out/components.nshpkg" --root "$root" --revocations "$registry/revocations.json"
+fi
 (cd "$work/build/plugin" && nsh publish . --key "$key" --cert "$cert" -o "$out/plugin.nshpkg")
 cp "hosted/$id/manifest.json" "$out/manifest.json"
 version=$(node -p 'require(process.argv[1]).version' "$registry/hosted/$id/manifest.json")

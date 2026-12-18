@@ -51,6 +51,10 @@ if (!dry) for (const [k, v] of Object.entries(s3)) if (!v) throw new Error(`MIRR
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 const VERSION = /^[0-9][0-9A-Za-z.+-]{0,63}$/;
 const FILES = [["manifest.json", "application/json"], ["plugin.nshpkg", "application/octet-stream"]];
+/** A plugin that draws in atomd's own engine ships this beside its package. */
+const COMPONENTS = ["components.nshpkg", "application/octet-stream"];
+/** The release files of a plugin whose manifest is `manifest`. */
+const filesOf = (manifest) => (manifest?.components ? [...FILES, COMPONENTS] : FILES);
 const IMMUTABLE = "public, max-age=31536000, immutable";
 const FRESH = "no-cache, max-age=0";
 
@@ -129,7 +133,9 @@ for (const { id, icon, hosted } of plugins.filter((p) => p.hosted)) {
     const { version } = hosted;
     if (!VERSION.test(version ?? "") || version.includes("..") || !/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(id)) throw new Error("not a hosted entry");
     const dir = `hosted/${id}/releases/${version}`;
-    for (const [file, type] of FILES) {
+    let manifest = null;
+    try { manifest = JSON.parse(readFileSync(`hosted/${id}/manifest.json`, "utf8")); } catch { /* checked elsewhere */ }
+    for (const [file, type] of filesOf(manifest)) {
       const head = await fetch(`${pub}/${dir}/${file}`, { method: "HEAD" }).catch(() => null);
       if (head?.ok) continue;
       const bytes = await get(`https://github.com/${REGISTRY}/releases/download/${id}@${version}/${file}`, true);
@@ -161,11 +167,12 @@ for (const { id, repo, icon } of plugins.filter((p) => !p.hosted)) {
     if (!REPO.test(repo)) throw new Error(`repo \`${repo}\` is not owner/name`);
     const latest = await get(`https://raw.githubusercontent.com/${repo}/HEAD/manifest.json`);
     if (!latest) throw new Error("no manifest.json on its default branch");
-    const { version } = JSON.parse(latest);
+    const manifest = JSON.parse(latest);
+    const { version } = manifest;
     if (!VERSION.test(version ?? "") || version.includes("..")) throw new Error(`\`${version}\` is not a version`);
     const dir = `repos/${repo}/releases/${version}`;
     let missing = false;
-    for (const [file, type] of FILES) {
+    for (const [file, type] of filesOf(manifest)) {
       // Releases never change: one already mirrored stays.
       const head = await fetch(`${pub}/${dir}/${file}`, { method: "HEAD" }).catch(() => null);
       if (head?.ok) continue;

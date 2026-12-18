@@ -109,5 +109,13 @@
       "version": "1.0.0",
       "owner": "ryzencool"
     }
+  },
+  {
+    "id": "molbio",
+    "name": "MolBio",
+    "author": "atomd",
+    "description": "A molecular biology bench in your vault: plasmid maps, restriction digests, primers, alignments, Sanger traces, CRISPR guides, plates and a lab notebook.",
+    "repo": "ryzencool/atomd-molbio",
+    "icon": "icon.svg"
   }
 ]

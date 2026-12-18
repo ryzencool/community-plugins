@@ -18,5 +18,10 @@ if [ -d "hosted/$id" ] || node -e 'process.exit(require("./plugins.json").some((
   exit 1
 fi
 [ -f "keys/$id.pub" ] || { echo "no keys/$id.pub"; exit 1; }
-nsh certify --root "$root" --key "keys/$id.pub" --apps "dev.atomd.plugin.$id" --days "$days" -o "certs/$id.cert"
+# Two ids: the plugin's package, and the components part it may ship
+# (`<id>.components`, an NSH extension of atomd, signed as a package of
+# its own). A plugin without one simply never signs for the second.
+nsh certify --root "$root" --key "keys/$id.pub" \
+  --apps "dev.atomd.plugin.$id" --apps "dev.atomd.plugin.$id.components" \
+  --days "$days" -o "certs/$id.cert"
 echo "Commit certs/$id.cert and send its contents to the author (secret ATOMD_RELEASE_CERT)."

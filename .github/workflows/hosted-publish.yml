@@ -22,7 +22,8 @@ env:
 jobs:
   publish:
     if: github.repository == 'ryzencool/community-plugins'
-    runs-on: macos-15
+    # The maintainer's Mac (label atomd-mac): GitHub's macOS runners queue for long.
+    runs-on: [self-hosted, macOS, atomd-mac]
     # Its secret is only given to runs of main (Settings → Environments).
     environment: hosted-release
     permissions:

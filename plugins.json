@@ -126,5 +126,13 @@
     "description": "A molecular biology bench in your vault: plasmid maps, restriction digests, primers, alignments, Sanger traces, CRISPR guides, plates and a lab notebook.",
     "repo": "ryzencool/atomd-molbio",
     "icon": "icon.svg"
+  },
+  {
+    "id": "weread-sync",
+    "name": "WeRead Sync",
+    "author": "Ryzen",
+    "description": "Syncs your WeRead (微信读书) highlights, thoughts and reviews into the vault, one file per book, with a tab for today's reading, your shelf, statistics and the books you finished.",
+    "repo": "ryzencool/atomd-weread-sync",
+    "icon": "icon.svg"
   }
 ]

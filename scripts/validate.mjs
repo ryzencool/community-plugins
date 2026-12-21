@@ -14,6 +14,16 @@ import { isDeepStrictEqual } from "node:util";
 const args = process.argv.slice(2);
 const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : null;
 const requireRelease = args.includes("--require-release");
+// The plugin API atomd serves: a plugin is written for it, or, a package
+// of data alone (themes, icon packs …: it calls nothing), for an earlier one.
+const API = 2;
+const DATA = new Set(["themes", "skills", "iconPacks", "toolbarLayouts", "markFormats", "webClip"]);
+const apiServed = (m) => {
+  if (m.api === undefined || m.api === API) return true;
+  const kinds = Object.keys(m.contributes ?? {});
+  return Number.isInteger(m.api) && m.api >= 1 && m.api < API && kinds.length > 0 && kinds.every((k) => DATA.has(k));
+};
+
 const ID = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 // An entry names its repo, or, for a plugin hosted here (its source in
 // hosted/<id>/, built, signed and released by this repo: scripts/hosted/),
@@ -142,7 +152,7 @@ for (const p of changed.filter((p) => p.hosted === undefined)) {
         }
       }
     }
-    if (m.api !== undefined && m.api !== 1) fail(`${where}: manifest.json api must be 1`);
+    if (!apiServed(m)) fail(`${where}: manifest.json api must be ${API} (an earlier one only for themes, icon packs and other data)`);
     if (n.id !== `dev.atomd.plugin.${p.id}`) fail(`${where}: nsh.json id must be dev.atomd.plugin.${p.id}`);
     if (n.version !== m.version) fail(`${where}: nsh.json version ${n.version} ≠ manifest.json ${m.version}`);
     if (!existsSync(`keys/${p.id}.pub`)) fail(`${where}: add your release key's public key as keys/${p.id}.pub`);

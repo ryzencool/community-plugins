@@ -6,6 +6,16 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+// The plugin API atomd serves: a plugin is written for it, or, a package
+// of data alone (themes, icon packs …: it calls nothing), for an earlier one.
+const API = 2;
+const DATA = new Set(["themes", "skills", "iconPacks", "toolbarLayouts", "markFormats", "webClip"]);
+export const apiServed = (m) => {
+  if (m.api === undefined || m.api === API) return true;
+  const kinds = Object.keys(m.contributes ?? {});
+  return Number.isInteger(m.api) && m.api >= 1 && m.api < API && kinds.length > 0 && kinds.every((k) => DATA.has(k));
+};
+
 export const ID = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 export const VERSION = /^[0-9][0-9A-Za-z.+-]{0,63}$/;
 export const RISKY_KINDS = ["network", "fs", "process"];
@@ -113,7 +123,7 @@ export function rules(id, files) {
   if (m) {
     if (m.id !== id) problems.push(`manifest.json id is ${m.id}, the folder is hosted/${id}`);
     if (!VERSION.test(m.version ?? "") || m.version.includes("..")) problems.push(`\`${m.version}\` is not a version`);
-    if (m.api !== undefined && m.api !== 1) problems.push("manifest.json api must be 1");
+    if (!apiServed(m)) problems.push(`manifest.json api must be ${API} (an earlier one only for themes, icon packs and other data)`);
     if (typeof m.description === "string" && [...m.description].length > 250) problems.push("description longer than 250 characters");
   }
   if (n && m) {

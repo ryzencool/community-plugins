@@ -134,5 +134,13 @@
     "description": "Syncs your WeRead (微信读书) highlights, thoughts and reviews into the vault, one file per book, with a tab for today's reading, your shelf, statistics and the books you finished.",
     "repo": "ryzencool/atomd-weread-sync",
     "icon": "icon.svg"
+  },
+  {
+    "id": "wechat",
+    "name": "WeChat Article",
+    "author": "Ryzen",
+    "description": "Lays a note out as a WeChat Official Account (公众号) article: a phone preview that scrolls with the editor, 7 themes plus mdnice/doocs CSS themes, copy into WeChat's editor or save to the account's drafts.",
+    "repo": "ryzencool/atomd-wechat",
+    "icon": "icon.svg"
   }
 ]

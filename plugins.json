@@ -150,5 +150,13 @@
     "description": "Imports Notion pages and databases through the official API: pages become Markdown files, databases become tables with a file per row, with relations, lookups, formulas and boards. Import again to update.",
     "repo": "ryzencool/atomd-notion-import",
     "icon": "icon.svg"
+  },
+  {
+    "id": "siyuan-import",
+    "name": "SiYuan Import",
+    "author": "Ryzen",
+    "description": "Imports SiYuan notebooks from an export ZIP: documents become Markdown files, databases become tables with a file per row, with block references as links. Import again to update.",
+    "repo": "ryzencool/atomd-siyuan-import",
+    "icon": "icon.svg"
   }
 ]

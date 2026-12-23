@@ -145,7 +145,7 @@
   },
   {
     "id": "notion-import",
-    "name": "Notion Import",
+    "name": "Notion import",
     "author": "Ryzen",
     "description": "Imports Notion pages and databases through the official API: pages become Markdown files, databases become tables with a file per row, with relations, lookups, formulas and boards. Import again to update.",
     "repo": "ryzencool/atomd-notion-import",

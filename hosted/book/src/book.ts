@@ -1,7 +1,7 @@
 // What a book is made of, read in the plugin's background: its chapters (a
 // folder's notes, or notes picked), each one's blocks, and the pictures in
 // them. Each call reads only what it is asked for.
-import { call, eachFile, readFile } from "atomd";
+import { call, vault } from "atomd";
 
 import { type Block, isImage, parse, type Run } from "./markdown";
 
@@ -46,7 +46,7 @@ const baseName = (path: string) => path.split("/").pop()!.replace(/\.(md|markdow
 export async function readBook(source: Source): Promise<Book> {
   const chapters: Chapter[] = [];
   if ("folder" in source) {
-    for await (const row of eachFile({
+    for await (const row of vault.eachFile({
       where: { and: [{ folder: source.folder }, { field: "markdown", value: true }] },
       select: ["path", "basename", "mtime", "frontmatter"],
       limit: 500,
@@ -71,7 +71,7 @@ function titleOf(frontmatter: Record<string, unknown> | undefined): string | nul
 const text = (runs: Run[]) => runs.map((r) => r.t).join("");
 
 export async function readChapter(path: string): Promise<ChapterBody> {
-  const file = await readFile(path);
+  const file = await vault.read(path);
   const md = file.text ?? "";
   const blocks = parse(md);
   let title = titleOf(frontmatter(md)) ?? baseName(path);
@@ -118,7 +118,7 @@ async function resolve(from: string, links: string[]): Promise<Map<string, strin
   if (!links.length) return out;
   const local = links.filter((l) => !/^[a-z]+:/i.test(l));
   try {
-    const { links: found } = await call("atomd.vault.resolve", { from, links: local });
+    const { links: found } = await call("atomd.vault.resolveLinks", { from, links: local });
     local.forEach((link, n) => {
       const path = found[n]?.path;
       if (path && isImage(path)) out.set(link, path);
@@ -139,7 +139,7 @@ export async function readImage(path: string): Promise<string | null> {
   if (!isImage(path)) return null;
   const stat = await call("atomd.vault.stat", { path });
   if (!stat?.isFile || stat.size > MAX_IMAGE) return null;
-  const file = await readFile(path, "base64");
+  const file = await vault.read(path, "base64");
   const ext = path.split(".").pop()!.toLowerCase();
   return file.data ? `data:${MIME[ext] ?? "application/octet-stream"};base64,${file.data}` : null;
 }

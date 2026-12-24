@@ -13,7 +13,7 @@
 // shown, a dozen kept.
 import { colorScheme, computed, effect, Image, mount, Scroll, Shader, ShaderTransition, signal, Text as NshText, untracked, View } from "nsh";
 
-import { connect, keepState, onDrop, onHeaderPress, onPluginMessage, panelParams, setHeader, t } from "atomd";
+import { connect, t, view, panel } from "atomd";
 import { docText, Empty, radius, uiText } from "atomd/panel";
 
 import type { Block, Run } from "../src/markdown";
@@ -32,7 +32,7 @@ type Kept = { source?: Source; at?: string; pos?: Pos };
 type Pos = { ch: number; at: number };
 const LAST = Number.MAX_SAFE_INTEGER;
 
-const kept = (panelParams.state ?? {}) as Kept;
+const kept = (panel.params.state ?? {}) as Kept;
 const source = signal<Source | null>(kept.source ?? null);
 const pos = signal<Pos>(kept.pos ?? { ch: kept.at ? 0 : -1, at: -1 });
 /** A note to open at once the chapters are known. */
@@ -147,7 +147,7 @@ effect(() => {
 });
 
 // A note of the book changed: read the list again, and the chapters shown.
-onPluginMessage((m) => {
+panel.onPluginMessage((m) => {
   if (!(m && typeof m === "object" && (m as { $changed?: boolean }).$changed)) return;
   bodies.set({});
   laid.clear();
@@ -337,7 +337,7 @@ let keeping: ReturnType<typeof setTimeout> | undefined;
 effect(() => {
   const state: Kept = { source: source() ?? undefined, pos: pos() };
   clearTimeout(keeping);
-  keeping = setTimeout(() => keepState(state), 300);
+  keeping = setTimeout(() => view.setState(state), 300);
 });
 
 // --- The tab's bar ---------------------------------------------------------------
@@ -346,7 +346,7 @@ effect(() => {
   const b = book();
   const s = source();
   if (!s) {
-    setHeader({ crumbs: [{ label: t("shelf.title") }] }).catch(() => {});
+    view.setHeader({ crumbs: [{ label: t("shelf.title") }] }).catch(() => {});
     return;
   }
   const { ch, at } = pos();
@@ -359,7 +359,7 @@ effect(() => {
       ? t("status.page", { chapter: b.chapters[ch].title, page: sp + 1, pages: n })
       : b.chapters[ch].title;
   }
-  setHeader({
+  view.setHeader({
     crumbs: [{ id: "shelf", label: t("shelf.title") }, { label: b?.title || t("book.untitled") }],
     status,
     actions: [
@@ -372,7 +372,7 @@ effect(() => {
   }).catch(() => {});
 });
 
-onHeaderPress((id) => {
+view.onHeaderPressed((id) => {
   if (id === "shelf") return openBook(null);
   if (id === "back") return back();
   if (id === "forward") return forward();
@@ -396,7 +396,7 @@ function openBook(s: Source | null, at?: string) {
   source.set(s);
 }
 
-onDrop((e) => {
+view.onDrop((e) => {
   if (e.kind === "folder" && e.paths[0] !== undefined) return openBook({ folder: e.paths[0] });
   const notes = e.paths.filter((p) => /\.(md|markdown)$/i.test(p));
   if (notes.length) openBook({ paths: notes });

@@ -19,7 +19,7 @@ concurrency:
 
 env:
   # The NSH atomd embeds (scripts/hosted/tools.json).
-  NSH_VERSION: v0.10.0
+  NSH_VERSION: v0.10.1
 
 jobs:
   check:

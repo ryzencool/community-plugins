@@ -114,7 +114,7 @@
     "author": "atomd",
     "description": "Read a folder of notes as a book: two pages open, a page turned at a time.",
     "hosted": {
-      "version": "1.0.1",
+      "version": "1.1.0",
       "owner": "ryzencool"
     },
     "icon": "icon.svg"

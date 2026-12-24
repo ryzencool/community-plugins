@@ -1,8 +1,8 @@
 {
   "name": "book",
   "id": "dev.atomd.plugin.book",
-  "version": "1.0.1",
-  "build": 2,
+  "version": "1.1.0",
+  "build": 3,
   "entry": "App.tsx",
   "theme": "atomd/theme.json",
   "capabilities": {
@@ -10,15 +10,16 @@
       "atomd.panel.post",
       "atomd.storage.get",
       "atomd.storage.set",
-      "atomd.vault.files",
+      "atomd.vault.listTags",
+      "atomd.vault.queryFiles",
       "atomd.vault.read",
-      "atomd.vault.resolve",
+      "atomd.vault.resolveLinks",
       "atomd.vault.stat",
-      "atomd.vault.tags",
+      "atomd.view.open",
+      "atomd.view.render",
       "atomd.view.setHeader",
       "atomd.view.setState",
-      "atomd.workspace.open",
-      "atomd.workspace.openView"
+      "atomd.workspace.openFile"
     ]
   },
   "resolve": {

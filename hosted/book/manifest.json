@@ -2,20 +2,19 @@
   "$schema": "./atomd/manifest.schema.json",
   "id": "book",
   "name": "%plugin.name%",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "%plugin.description%",
   "icon": "icon.svg",
   "author": "atomd",
   "authorUrl": "https://github.com/atomd-app",
-  "api": 1,
-  "minApi": "1.60",
+  "api": 2,
   "contributes": {
     "commands": [
       {
         "id": "read",
         "title": "%command.read%",
         "icon": "book-open",
-        "when": "(menu == 'file' && (isFolder || fileExtension == 'md' || fileExtension == 'markdown')) || menu == 'files' || (menu == 'tab' && leafView == 'note') || (menu == 'palette' && noteOpen)"
+        "when": "(menu == 'file' && (isFolder || fileExtension == 'md' || fileExtension == 'markdown')) || menu == 'files' || (menu == 'tab' && leafView == 'markdown') || (menu == 'palette' && (documentExtension == 'md' || documentExtension == 'markdown'))"
       }
     ],
     "menus": {
@@ -63,7 +62,7 @@
   },
   "grants": {
     "host": [
-      "atomd.vault.tags"
+      "atomd.vault.listTags"
     ]
   }
 }

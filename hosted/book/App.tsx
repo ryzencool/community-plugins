@@ -2,7 +2,7 @@
 // (panels/Book.tsx) draws the pages; this background finds a book's
 // chapters, reads each one as it comes up, opens a book from the file
 // tree's menus or a note, and keeps the books read lately.
-import { call, onCommand, onVaultChanged, openFile, serve, type CommandContext } from "atomd";
+import { call, serve, type CommandContext, commands, vault, workspace } from "atomd";
 import "./atomd/assets";
 
 import { readBook, readChapter, readImage, sameSource, type Source } from "./src/book";
@@ -32,7 +32,7 @@ export const api = serve({
   image: (path: string) => readImage(path),
   shelf: () => shelf(),
   shelve: ({ source, title }: Shelved) => shelve(source, title),
-  open: (path: string) => openFile(path),
+  open: (path: string) => workspace.openFile(path),
 });
 
 /** What a command was asked on: a folder, notes picked, or the note open
@@ -48,16 +48,16 @@ function sourceOf(ctx: CommandContext): { source: Source; at?: string } | null {
   return null;
 }
 
-onCommand(async (id, ctx) => {
+commands.onInvoked(async (id, ctx) => {
   if (id !== "read") return;
   const what = sourceOf(ctx);
-  await call("atomd.workspace.openView", { view: "book", state: what ? { source: what.source, at: what.at } : {} });
+  await call("atomd.view.open", { view: "book", state: what ? { source: what.source, at: what.at } : {} });
 });
 
 // A book's notes change (an edit, a sync): its panels read again, once
 // for a burst.
 let pending: ReturnType<typeof setTimeout> | undefined;
-onVaultChanged((batch) => {
+vault.onChanged((batch) => {
   if (!batch.all && !batch.changes.some((c) => c.folder || /\.(md|markdown)$/i.test(c.path) || /\.(md|markdown)$/i.test(c.from ?? ""))) return;
   clearTimeout(pending);
   pending = setTimeout(() => api.changed(), 600);

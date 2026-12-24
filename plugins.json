@@ -158,5 +158,14 @@
     "description": "Imports SiYuan notebooks from an export ZIP: documents become Markdown files, databases become tables with a file per row, with block references as links. Import again to update.",
     "repo": "ryzencool/atomd-siyuan-import",
     "icon": "icon.svg"
+  },
+  {
+    "id": "openclipper",
+    "name": "OpenClipper",
+    "author": "atomd",
+    "description": "Clips WeChat, Bilibili, Xiaohongshu, Zhihu, X and other sites on your phone.",
+    "repo": "ryzencool/openclipper",
+    "platforms": ["mobile"],
+    "icon": "icon.svg"
   }
 ]

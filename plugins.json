@@ -4,14 +4,16 @@
     "name": "Lucide Icons",
     "author": "Atomd contributors",
     "description": "The original Atomd Lucide-based icons.",
-    "repo": "ryzencool/atomd-lucide-icons"
+    "repo": "ryzencool/atomd-lucide-icons",
+    "icon": "icon.svg"
   },
   {
     "id": "solar-icons",
     "name": "Solar Linear Icons",
     "author": "Atomd contributors",
     "description": "The Solar Linear icon style for Atomd.",
-    "repo": "ryzencool/atomd-solar-icons"
+    "repo": "ryzencool/atomd-solar-icons",
+    "icon": "icon.svg"
   },
   {
     "id": "dinox-sync",
@@ -34,7 +36,8 @@
     "name": "Meeting assistant",
     "author": "atomd",
     "description": "Records your meetings and writes them down as they go, with a card above the meeting: part by part, what it was about and what you could say next.",
-    "repo": "ryzencool/atomd-meeting"
+    "repo": "ryzencool/atomd-meeting",
+    "icon": "icon.svg"
   },
   {
     "id": "theme-macos",

@@ -6,7 +6,7 @@
 //   revocations.json
 //   repos/<owner>/<name>/manifest.json                     the latest version
 //   repos/<owner>/<name>/<icon>                            its logo, as plugins.json names it
-//   repos/<owner>/<name>/README.md, CHANGELOG.md           its marketplace page
+//   repos/<owner>/<name>/README.md, CHANGELOG.md           its marketplace page (and README.<locale>.md, i18n/<locale>.json)
 //   repos/<owner>/<name>/<image>                           the images its README shows, by relative path
 //   repos/<owner>/<name>/releases/<version>/manifest.json
 //   repos/<owner>/<name>/releases/<version>/plugin.nshpkg
@@ -97,6 +97,10 @@ const IMAGE_TYPES = { ...ICON_TYPES, gif: "image/gif" };
 /** The most README images mirrored per plugin, and their largest size. */
 const IMAGES_MAX = 24;
 const IMAGE_BYTES_MAX = 5 * 1024 * 1024;
+/** A plugin's own translations, which atomd shows in its language before it is installed. */
+const READMES = ["README.md", "README.zh-CN.md", "README.zh-TW.md", "README.en.md"];
+const CATALOGS = ["i18n/zh-CN.json", "i18n/zh-TW.json"];
+const docType = (doc) => (doc.endsWith(".md") ? "text/markdown; charset=utf-8" : "application/json");
 
 /** `dest` as a path in the repo (as atomd's docs.rs reads it), or null. */
 function repoPath(dest) {
@@ -148,11 +152,11 @@ for (const { id, icon, hosted } of plugins.filter((p) => p.hosted)) {
       const bytes = local(icon);
       if (bytes) await putFresh(`hosted/${id}/${icon}`, bytes, type);
     }
-    for (const doc of ["README.md", "CHANGELOG.md", "nsh.json"]) {
+    for (const doc of [...READMES, ...CATALOGS, "CHANGELOG.md", "nsh.json"]) {
       const bytes = local(doc);
       if (!bytes) continue;
-      await putFresh(`hosted/${id}/${doc}`, bytes, doc.endsWith(".md") ? "text/markdown; charset=utf-8" : "application/json");
-      if (doc !== "README.md") continue;
+      await putFresh(`hosted/${id}/${doc}`, bytes, docType(doc));
+      if (!READMES.includes(doc)) continue;
       for (const path of readmeImages(bytes.toString("utf8")).slice(0, IMAGES_MAX)) {
         const image = local(path);
         if (image && image.length <= IMAGE_BYTES_MAX) await putFresh(`hosted/${id}/${path}`, image, IMAGE_TYPES[path.split(".").pop().toLowerCase()]);
@@ -193,11 +197,11 @@ for (const { id, repo, icon } of plugins.filter((p) => !p.hosted)) {
       if (bytes) await putFresh(`repos/${repo}/${icon}`, bytes, type);
     }
     // Its marketplace page: README and changelog, and the README's images.
-    for (const doc of ["README.md", "CHANGELOG.md"]) {
+    for (const doc of [...READMES, ...CATALOGS, "CHANGELOG.md"]) {
       const bytes = await get(`https://raw.githubusercontent.com/${repo}/HEAD/${doc}`);
       if (!bytes) continue;
-      await putFresh(`repos/${repo}/${doc}`, bytes, "text/markdown; charset=utf-8");
-      if (doc !== "README.md") continue;
+      await putFresh(`repos/${repo}/${doc}`, bytes, docType(doc));
+      if (!READMES.includes(doc)) continue;
       for (const path of readmeImages(bytes.toString("utf8")).slice(0, IMAGES_MAX)) {
         const image = await get(`https://raw.githubusercontent.com/${repo}/HEAD/${path}`);
         if (image && image.length <= IMAGE_BYTES_MAX) {

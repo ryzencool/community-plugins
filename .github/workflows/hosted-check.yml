@@ -17,10 +17,6 @@ concurrency:
   group: hosted-check-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-env:
-  # The NSH atomd embeds (scripts/hosted/tools.json).
-  NSH_VERSION: v0.10.1
-
 jobs:
   check:
     # atomd-build is published for macOS and Windows first. A maintainer's

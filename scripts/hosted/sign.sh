@@ -9,9 +9,12 @@
 #   scripts/hosted/sign.sh <id> <out>
 # Env: HOSTED_RELEASE_KEY (the key's `.secret` contents) or
 # HOSTED_RELEASE_KEY_FILE (its path); ATOMD_BUILD; `nsh` on PATH, the
-# version atomd embeds (tools.json); ROOT_PUB names another root (tests),
-# default root.pub; ATOMD_APP_ID the app a components part extends.
+# latest; MIN_RUNTIME the oldest NSH an atomd in use embeds (without it nsh
+# stamps its own version, and atomd builds on an older one refuse the
+# package); ROOT_PUB names another root (tests), default root.pub;
+# ATOMD_APP_ID the app a components part extends.
 set -eu
+: "${MIN_RUNTIME:=0.10.1}"
 : "${ATOMD_APP_ID:=com.shanks.atomd}"
 id="$1"; out="$2"
 here=$(cd "$(dirname "$0")" && pwd)
@@ -48,10 +51,10 @@ if [ -n "$centry" ]; then
     --extension --host "$ATOMD_APP_ID" --api "$api" \
     --id "dev.atomd.plugin.$id.components" \
     --app-version "$(node -p 'JSON.parse(require("fs").readFileSync("manifest.json","utf8")).version')" \
-    --build "$build" --key "$key" --cert "$cert" -o "$out/components.nshpkg")
+    --build "$build" --min-runtime "$MIN_RUNTIME" --key "$key" --cert "$cert" -o "$out/components.nshpkg")
   nsh verify "$out/components.nshpkg" --root "$root" --revocations "$registry/revocations.json"
 fi
-(cd "$work/build/plugin" && nsh publish . --key "$key" --cert "$cert" -o "$out/plugin.nshpkg")
+(cd "$work/build/plugin" && nsh publish . --min-runtime "$MIN_RUNTIME" --key "$key" --cert "$cert" -o "$out/plugin.nshpkg")
 cp "hosted/$id/manifest.json" "$out/manifest.json"
 version=$(node -p 'require(process.argv[1]).version' "$registry/hosted/$id/manifest.json")
 verified=$(nsh verify "$out/plugin.nshpkg" --root "$root" --revocations "$registry/revocations.json")

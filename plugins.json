@@ -163,9 +163,8 @@
     "id": "openclipper",
     "name": "OpenClipper",
     "author": "atomd",
-    "description": "Clips WeChat, Bilibili, Xiaohongshu, Zhihu, X and other sites on your phone.",
+    "description": "Clips WeChat, Bilibili, Xiaohongshu, Zhihu, X and other sites on your phone, and saves videos from Bilibili, Weibo, X and more, their sound, or what is said in them, written down by the speech service you set up.",
     "repo": "ryzencool/openclipper",
-    "platforms": ["mobile"],
     "icon": "icon.svg"
   }
 ]

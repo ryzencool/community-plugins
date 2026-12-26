@@ -24,7 +24,7 @@
 // Needs the `aws` CLI. A release is uploaded before the manifest naming it,
 // so the mirror never points at a release it doesn't have.
 import { execFileSync } from "node:child_process";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -67,29 +67,48 @@ async function get(url, auth = false) {
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   return Buffer.from(await r.arrayBuffer());
 }
-/** What the mirror serves at `path` now (bypassing the CDN's cache). */
-const mirrored = (path) => get(`${pub}/${path}?t=${Date.now()}`).catch(() => null);
+const md5 = (bytes) => createHash("md5").update(bytes).digest("hex");
+const aws = (args, stdio) => execFileSync("aws", ["--endpoint-url", s3.endpoint, ...args], {
+  stdio,
+  maxBuffer: 64 * 1024 * 1024,
+  env: { ...process.env, AWS_ACCESS_KEY_ID: s3.key, AWS_SECRET_ACCESS_KEY: s3.secret, AWS_DEFAULT_REGION: s3.region },
+});
+/**
+ * What the bucket holds: path to MD5 (the ETag of a file uploaded in one
+ * part, as all that change in place are). Asked of the bucket, not the CDN:
+ * the CDN slims images on their way out, so none ever equals its source.
+ * Null in a dry run without the bucket's keys.
+ */
+const held = Object.values(s3).every(Boolean)
+  ? new Map((JSON.parse(aws(["s3api", "list-objects-v2", "--bucket", s3.bucket, "--prefix", `${prefix}/`,
+      "--query", "Contents[].[Key,ETag]", "--output", "json"], ["ignore", "pipe", "inherit"]).toString()) ?? [])
+      .map(([key, etag]) => [key.slice(prefix.length + 1), etag.replaceAll('"', "")]))
+  : null;
+/** Whether the mirror has these bytes at `path`. */
+async function holds(path, bytes) {
+  if (held) return held.get(path) === md5(bytes);
+  const now = await get(`${pub}/${path}?t=${Date.now()}`).catch(() => null);
+  return !!now?.equals(bytes);
+}
 
 const work = mkdtempSync(join(tmpdir(), "mirror-"));
 const refresh = [];
 let uploads = 0;
 function put(path, bytes, type, cache) {
   uploads++;
+  // Two READMEs (its languages) show the same images: once is enough.
+  held?.set(path, md5(bytes));
   console.log(`${dry ? "would upload" : "upload"} ${path} (${bytes.length} bytes)`);
   if (dry) return;
   const file = join(work, String(uploads));
   writeFileSync(file, bytes);
-  execFileSync("aws", ["--endpoint-url", s3.endpoint, "s3", "cp", file, `s3://${s3.bucket}/${prefix}/${path}`,
-    "--no-progress", "--content-type", type, "--cache-control", cache], {
-    stdio: ["ignore", "ignore", "inherit"],
-    env: { ...process.env, AWS_ACCESS_KEY_ID: s3.key, AWS_SECRET_ACCESS_KEY: s3.secret, AWS_DEFAULT_REGION: s3.region },
-  });
+  aws(["s3", "cp", file, `s3://${s3.bucket}/${prefix}/${path}`,
+    "--no-progress", "--content-type", type, "--cache-control", cache], ["ignore", "ignore", "inherit"]);
   if (cache === FRESH) refresh.push(`${pub}/${path}`);
 }
 /** Uploads a file that changes in place, when it differs from the mirror's. */
 async function putFresh(path, bytes, type = "application/json") {
-  const now = await mirrored(path);
-  if (!now || !now.equals(bytes)) put(path, bytes, type, FRESH);
+  if (!(await holds(path, bytes))) put(path, bytes, type, FRESH);
 }
 
 const ICON_TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml" };

@@ -169,5 +169,21 @@
     "description": "Clips WeChat, Bilibili, Xiaohongshu, Zhihu, X and other sites on your phone, and saves videos from Bilibili, Weibo, X and more, their sound, or what is said in them, written down by the speech service you set up.",
     "repo": "ryzencool/openclipper",
     "icon": "icon.svg"
+  },
+  {
+    "id": "flomo-import",
+    "name": "flomo Import",
+    "author": "Dino",
+    "description": "Imports a flomo export into Markdown notes, by day or one note per memo, with images and voice memos.",
+    "repo": "ryzencool/atomd-flomo-import",
+    "icon": "icon.png"
+  },
+  {
+    "id": "note-look",
+    "name": "Note look",
+    "author": "atomd",
+    "description": "Gives notes an icon, a cover and a window background, Notion and Craft style, from their properties icon, cover and background.",
+    "repo": "ryzencool/atomd-note-look",
+    "icon": "icon.svg"
   }
 ]

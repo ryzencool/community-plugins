@@ -6,9 +6,6 @@ on:
   push:
     branches: [main]
 
-env:
-  NSH_VERSION: v0.10.1
-
 jobs:
   validate:
     runs-on: ubuntu-latest

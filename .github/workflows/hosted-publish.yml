@@ -16,9 +16,6 @@ concurrency:
   group: hosted-publish
   cancel-in-progress: false
 
-env:
-  NSH_VERSION: v0.10.1
-
 jobs:
   publish:
     if: github.repository == 'ryzencool/community-plugins'
@@ -46,13 +43,14 @@ jobs:
         if: steps.pending.outputs.ids != ''
         run: |
           node scripts/hosted/install-tools.mjs atomd-build
-          # The Mac is the maintainer's own: its nsh is replaced only when it
-          # is another version.
-          if [ "$("$HOME/.nsh/bin/nsh" --version 2>/dev/null | cut -d ' ' -f 2)" != "${NSH_VERSION#v}" ]; then
-            curl -fsSL https://nsh.dev/install.sh | sh
-          fi
-          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
-          test "$("$HOME/.nsh/bin/nsh" --version | cut -d ' ' -f 2)" = "${NSH_VERSION#v}"
+          # The latest nsh, in this job's own folder: the installer replaces
+          # ~/.nsh and links ~/.local/bin/nsh, and this Mac is the maintainer's
+          # own. What older atomd builds need is sign.sh's MIN_RUNTIME.
+          own="$RUNNER_TEMP/nsh-home"
+          mkdir -p "$own"
+          curl -fsSL https://nsh.dev/install.sh | env -u NSH_INSTALL_DIR HOME="$own" sh
+          "$own/.nsh/bin/nsh" --version
+          echo "$own/.nsh/bin" >> "$GITHUB_PATH"
       - name: Sign and release
         if: steps.pending.outputs.ids != ''
         env:

@@ -108,9 +108,9 @@ permissions:
   contents: read
 
 env:
-  # The NSH runtime atomd embeds. A newer CLI stamps packages that older
-  # atomd builds refuse to load.
-  NSH_VERSION: v0.9.0
+  # The oldest NSH an atomd in use embeds. The CLI is the latest, which
+  # would stamp its own version: older atomd builds refuse such a package.
+  MIN_RUNTIME: "0.10.1"
 
 jobs:
   plugin:
@@ -141,8 +141,7 @@ jobs:
         run: |
           curl -fsSL https://nsh.dev/install.sh | sh
           echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
-          installed=$("$HOME/.nsh/bin/nsh" --version | cut -d ' ' -f 2)
-          test "$installed" = "\${NSH_VERSION#v}"
+          "$HOME/.nsh/bin/nsh" --version
 
       - name: Sign
         if: github.ref_type == 'tag'
@@ -153,7 +152,7 @@ jobs:
           umask 077
           printf '%s' "$KEY" > "$RUNNER_TEMP/release.secret"
           printf '%s' "$CERT" > "$RUNNER_TEMP/release.cert"
-          nsh publish . --key "$RUNNER_TEMP/release.secret" --cert "$RUNNER_TEMP/release.cert" -o plugin.nshpkg
+          nsh publish . --min-runtime "$MIN_RUNTIME" --key "$RUNNER_TEMP/release.secret" --cert "$RUNNER_TEMP/release.cert" -o plugin.nshpkg
           rm -f "$RUNNER_TEMP/release.secret"
           nsh verify plugin.nshpkg
 

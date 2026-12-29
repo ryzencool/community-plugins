@@ -1,0 +1,8 @@
+{
+  "plugin.name": "日记",
+  "plugin.description": "按日期文件夹创建今天的日记。",
+  "command.open": "打开今天的日记",
+  "settings.folder.title": "日记文件夹",
+  "settings.folder.description": "存放日记的文件夹。日记会按年/月自动归档，如 daily note/2026/12/2026-12-29.md。",
+  "settings.folder.placeholder": "daily note"
+}

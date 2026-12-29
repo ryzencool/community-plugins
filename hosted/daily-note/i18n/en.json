@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Daily Note",
+  "plugin.description": "Create today's daily note in a dated folder.",
+  "command.open": "Open today's daily note",
+  "settings.folder.title": "Daily note folder",
+  "settings.folder.description": "Folder for daily notes. Each note goes under year/month subfolders, e.g. daily note/2026/12/2026-12-29.md.",
+  "settings.folder.placeholder": "daily note"
+}

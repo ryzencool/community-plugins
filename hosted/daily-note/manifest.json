@@ -1,0 +1,36 @@
+{
+  "$schema": "./atomd/manifest.schema.json",
+  "id": "daily-note",
+  "name": "%plugin.name%",
+  "version": "1.0.0",
+  "description": "%plugin.description%",
+  "icon": "icon.svg",
+  "author": "tabortao",
+  "authorUrl": "https://github.com/tabortao",
+  "repo": "tabortao/atomd-daily-note",
+  "api": 2,
+  "contributes": {
+    "commands": [
+      {
+        "id": "daily-note.open",
+        "title": "%command.open%"
+      }
+    ],
+    "keybindings": [
+      {
+        "key": "alt+5",
+        "command": "daily-note.open"
+      }
+    ],
+    "settings": [
+      {
+        "key": "folder",
+        "type": "string",
+        "title": "%settings.folder.title%",
+        "description": "%settings.folder.description%",
+        "placeholder": "%settings.folder.placeholder%",
+        "default": "daily note"
+      }
+    ]
+  }
+}

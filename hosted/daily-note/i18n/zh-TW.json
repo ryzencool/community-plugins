@@ -1,0 +1,8 @@
+{
+  "plugin.name": "日記",
+  "plugin.description": "依日期資料夾建立今天的日記。",
+  "command.open": "開啟今天的日記",
+  "settings.folder.title": "日記資料夾",
+  "settings.folder.description": "存放日記的資料夾。日記會依年/月自動歸檔，如 daily note/2026/12/2026-12-29.md。",
+  "settings.folder.placeholder": "daily note"
+}

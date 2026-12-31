@@ -185,5 +185,16 @@
     "description": "Gives notes an icon, a cover and a window background, Notion and Craft style, from their properties icon, cover and background.",
     "repo": "ryzencool/atomd-note-look",
     "icon": "icon.svg"
+  },
+  {
+    "id": "file-glance",
+    "name": "File Glance",
+    "author": "atomd",
+    "description": "See what is in each file without opening it: its opening words, first picture, tasks and tags, by day. Put it between the file tree and the editor for a three-column layout.",
+    "repo": "ryzencool/atomd-file-glance",
+    "platforms": [
+      "desktop"
+    ],
+    "icon": "icon.png"
   }
 ]
